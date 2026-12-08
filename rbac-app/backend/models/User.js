@@ -67,6 +67,8 @@ userSchema.methods.toApiJSON = function toApiJSON(permissions) {
 
 const User = mongoose.models.User || mongoose.model('User', userSchema);
 
+User.EMAIL_REGEX = EMAIL_REGEX;
+User.PHONE_REGEX = PHONE_REGEX;
 User.PASSWORD_REGEX = PASSWORD_REGEX;
 User.isStrongPassword = (password) => typeof password === 'string' && PASSWORD_REGEX.test(password);
 

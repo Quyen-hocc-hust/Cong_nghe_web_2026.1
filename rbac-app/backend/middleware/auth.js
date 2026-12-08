@@ -57,6 +57,9 @@ const authenticate = async (req, res, next) => {
 
 /** Yêu cầu có đủ TẤT CẢ permission được liệt kê. Dùng sau `authenticate`. */
 const requirePermission = (...codes) => (req, res, next) => {
+  if (!req.user) {
+    throw unauthorized('UNAUTHORIZED', 'Bạn chưa đăng nhập.');
+  }
   const have = new Set(req.permissions || []);
   if (!codes.every((c) => have.has(c))) {
     throw forbidden('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.');

@@ -5,12 +5,14 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
-
+// Đăng ký đủ 3 model trước khi dùng populate (User.roles -> Role).
 require('./models/Permission');
 require('./models/Role');
 require('./models/User');
-
 const authRoutes = require('./routes/auth');
+const usersRoutes = require('./routes/users');
+const rolesRoutes = require('./routes/roles');
+const permissionsRoutes = require('./routes/permissions');
 const { errorHandler, notFoundHandler, sendOk, sendError } = require('./utils/http');
 
 const REQUIRED_ENV = ['MONGODB_URI', 'JWT_SECRET', 'ACCESS_TOKEN_TTL'];
@@ -58,6 +60,9 @@ function createApp() {
   });
 
   app.use('/api/v1', authRoutes);
+  app.use('/api/v1/users', usersRoutes);
+  app.use('/api/v1/roles', rolesRoutes);
+  app.use('/api/v1/permissions', permissionsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
