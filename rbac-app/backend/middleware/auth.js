@@ -24,27 +24,27 @@ const authenticate = async (req, res, next) => {
   const header = req.get('Authorization') || '';
   const [scheme, token, ...rest] = header.trim().split(/\s+/);
   if (!scheme || scheme.toLowerCase() !== 'bearer' || !token || rest.length) {
-    throw unauthorized('UNAUTHORIZED', 'Thiếu hoặc sai định dạng access token.');
+    throw unauthorized('UNAUTHENTICATED', 'Thiếu hoặc sai định dạng access token.');
   }
 
   let payload;
   try {
     payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
   } catch (err) {
-    const message = err.name === 'TokenExpiredError'
-      ? 'Phiên đăng nhập đã hết hạn.'
-      : 'Access token không hợp lệ.';
-    throw unauthorized('UNAUTHORIZED', message);
+    if (err.name === 'TokenExpiredError') {
+      throw unauthorized('TOKEN_EXPIRED', 'Phiên đăng nhập đã hết hạn.');
+    }
+    throw unauthorized('INVALID_TOKEN', 'Access token không hợp lệ.');
   }
 
   const userId = payload && payload.sub;
   if (typeof userId !== 'string' || !mongoose.isValidObjectId(userId)) {
-    throw unauthorized('UNAUTHORIZED', 'Access token không hợp lệ.');
+    throw unauthorized('INVALID_TOKEN', 'Access token không hợp lệ.');
   }
 
   const user = await User.findById(userId).populate('roles', 'code name permissions');
   if (!user || user.status === 'deleted') {
-    throw unauthorized('UNAUTHORIZED', 'Tài khoản không tồn tại hoặc phiên đăng nhập không hợp lệ.');
+    throw unauthorized('INVALID_TOKEN', 'Tài khoản không tồn tại hoặc phiên đăng nhập không hợp lệ.');
   }
   if (user.status === 'locked') {
     throw forbidden('ACCOUNT_LOCKED', 'Tài khoản đã bị khóa.');
@@ -58,7 +58,7 @@ const authenticate = async (req, res, next) => {
 /** Yêu cầu có đủ TẤT CẢ permission được liệt kê. Dùng sau `authenticate`. */
 const requirePermission = (...codes) => (req, res, next) => {
   if (!req.user) {
-    throw unauthorized('UNAUTHORIZED', 'Bạn chưa đăng nhập.');
+    throw unauthorized('UNAUTHENTICATED', 'Bạn chưa đăng nhập.');
   }
   const have = new Set(req.permissions || []);
   if (!codes.every((c) => have.has(c))) {
