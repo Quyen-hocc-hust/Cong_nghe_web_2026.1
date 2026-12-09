@@ -15,6 +15,7 @@ const router = express.Router();
 router.use(authenticate);
 
 const { detail } = rbac;
+const ROLE_SORT_FIELDS = ['name', 'code', 'createdAt'];
 
 async function loadRole(roleId) {
   if (!rbac.isObjectId(roleId)) throw rbac.roleNotFound();
@@ -57,9 +58,21 @@ async function countUsersByRole(roleIds) {
 // ---------------------------------------------------------------- GET /roles
 router.get('/', requirePermission('roles:read'), async (req, res) => {
   const { page, limit, skip } = rbac.parsePagination(req.query);
+  const filter = {};
+
+  // Contract: q (tìm theo name/code, >= 2 ký tự), sort = name | code | createdAt (mặc định name).
+  const q = rbac.queryString(req.query, 'q');
+  if (q !== undefined) {
+    const term = q.trim();
+    if (term.length < 2) throw rbac.invalidQuery('q', 'q phải có ít nhất 2 ký tự.');
+    const re = new RegExp(rbac.escapeRegex(term), 'i');
+    filter.$or = [{ name: re }, { code: re }];
+  }
+  const sort = rbac.parseSort(req.query, ROLE_SORT_FIELDS, { name: 1, _id: 1 });
+
   const [roles, totalItems] = await Promise.all([
-    Role.find().sort({ isSystem: -1, code: 1 }).skip(skip).limit(limit),
-    Role.countDocuments(),
+    Role.find(filter).sort(sort).skip(skip).limit(limit),
+    Role.countDocuments(filter),
   ]);
   const counts = await countUsersByRole(roles.map((r) => r._id));
   const data = roles.map((r) => ({ ...r.toJSON(), userCount: counts.get(String(r._id)) || 0 }));
@@ -134,14 +147,32 @@ router.delete('/:roleId', requirePermission('roles:delete'), async (req, res) =>
   const role = await loadRole(req.params.roleId);
   if (role.isSystem) throw conflict('SYSTEM_ROLE_PROTECTED', 'Không thể xóa vai trò hệ thống.');
 
-  const inUse = await User.countDocuments({ roles: role._id, status: { $in: ['active', 'locked'] } });
-  if (inUse > 0) {
-    throw conflict('ROLE_IN_USE', 'Không thể xóa vai trò đang được người dùng sử dụng.', [
-      detail('roleId', 'IN_USE', `Còn ${inUse} người dùng đang sử dụng vai trò này.`),
-    ]);
+  // Giao thức MARK -> COUNT -> DELETE có fencing (xem utils/rbac.js, "Đồng bộ xóa Role").
+  const deletionId = await rbac.beginRoleDeletion(role._id);
+  if (!deletionId) {
+    if (!(await Role.exists({ _id: role._id }))) throw rbac.roleNotFound();
+    throw conflict('CONFLICT', 'Vai trò đang được xóa bởi yêu cầu khác, vui lòng thử lại.');
   }
-  await Role.deleteOne({ _id: role._id, isSystem: false });
-  // Dọn tham chiếu treo (user đã xóa mềm, hoặc user vừa được gán trong lúc xóa).
+
+  let finished = false;
+  try {
+    const inUse = await User.countDocuments({ roles: role._id, status: { $in: ['active', 'locked'] } });
+    if (inUse > 0) {
+      throw conflict('ROLE_IN_USE', 'Không thể xóa vai trò đang được người dùng sử dụng.', [
+        detail('roleId', 'IN_USE', `Còn ${inUse} người dùng đang sử dụng vai trò này.`),
+      ]);
+    }
+    finished = await rbac.finishRoleDeletion(role._id, deletionId);
+    if (!finished) {
+      throw conflict('CONFLICT', 'Yêu cầu xóa vai trò đã hết hạn do bị gián đoạn, vui lòng thử lại.');
+    }
+  } finally {
+    if (!finished) {
+      // Bỏ đánh dấu để role không bị kẹt (mark cũng tự hết hạn nếu bước này không chạy được).
+      await rbac.abortRoleDeletion(role._id, deletionId).catch(() => {});
+    }
+  }
+  // Dọn tham chiếu treo còn lại (chỉ có thể là user đã xóa mềm).
   await User.updateMany({ roles: role._id }, { $pull: { roles: role._id } });
   return sendNoContent(res);
 });

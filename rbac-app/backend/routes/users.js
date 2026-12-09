@@ -32,6 +32,17 @@ async function loadRole(roleId) {
   return role;
 }
 
+/** Role không dùng được khi tạo user: đã bị xóa (400 ROLE_NOT_FOUND) hoặc đang bị xóa (409 CONFLICT). */
+function roleBeingDeleted(blocked) {
+  const missing = blocked.filter((b) => b.state === 'missing');
+  if (missing.length) {
+    return badRequest('ROLE_NOT_FOUND', 'Có vai trò không tồn tại.',
+      missing.map((b) => detail('roleIds', 'NOT_FOUND', `Không tìm thấy vai trò ${b.id}.`)));
+  }
+  return conflict('CONFLICT', 'Có vai trò đang được xóa, vui lòng thử lại sau.',
+    blocked.map((b) => detail('roleIds', 'ROLE_BEING_DELETED', `Vai trò ${b.id} đang được xóa.`)));
+}
+
 /** Validate email/fullName/phone. requireAll=true cho POST; false cho PATCH. */
 function validateProfile(body, requireAll) {
   const details = [];
@@ -132,6 +143,8 @@ router.post('/', requirePermission('users:create'), async (req, res) => {
         roleIds.filter((id) => !found.has(id)).map((id) => detail('roleIds', 'NOT_FOUND', `Không tìm thấy vai trò ${id}.`)));
     }
     rbac.assertNoEscalation(req.permissions, roles.flatMap((r) => r.permissions));
+    const blocked = await rbac.settleRoles(roleIds);
+    if (blocked.length) throw roleBeingDeleted(blocked);
   } else {
     const member = await Role.findOne({ code: 'member' });
     if (!member) throw new Error('Vai trò mặc định "member" chưa được seed.');
@@ -149,6 +162,15 @@ router.post('/', requirePermission('users:create'), async (req, res) => {
     passwordHash: await bcrypt.hash(password, 10),
     roles: roles.map((r) => r._id),
   });
+  if (roleIds.length) {
+    // Xác minh sau ghi (xem utils/rbac.js, "Đồng bộ xóa Role"): role vừa bị xóa/đánh dấu xóa
+    // trong lúc tạo => hủy user vừa tạo trong CHÍNH request này để không để lại tham chiếu mồ côi.
+    const blocked = await rbac.settleRoles(roleIds);
+    if (blocked.length) {
+      await User.deleteOne({ _id: user._id });
+      throw roleBeingDeleted(blocked);
+    }
+  }
   await user.populate('roles', POPULATE_ROLES);
   return sendCreated(res, user.toApiJSON(), `${req.baseUrl}/${user.id}`);
 });
@@ -188,23 +210,22 @@ router.patch('/:userId', requirePermission('users:update'), async (req, res) => 
     }
   }
 
-  const apply = async () => {
-    const result = await User.updateOne(
-      { _id: target._id, status: { $ne: 'deleted' } },
-      { $set: values },
-      { runValidators: true }
-    );
-    if (!result.matchedCount) return null;
-    return User.findById(target._id).populate('roles', POPULATE_ROLES);
-  };
+  const write = () => User.updateOne(
+    { _id: target._id, status: { $ne: 'deleted' } },
+    { $set: values },
+    { runValidators: true }
+  );
 
-  const updated = values.status === 'locked'
-    ? await rbac.withSuperAdminLock(async () => {
-      await rbac.assertNotLastSuperAdmin(target._id);
-      return apply();
+  // Khóa user có thể làm giảm số super-admin active => qua guardedSuperAdminMutation.
+  const result = values.status === 'locked'
+    ? await rbac.guardedSuperAdminMutation(target._id, {
+      write: () => write().maxTimeMS(rbac.GUARDED_OP_MAX_MS),
+      compensate: () => User.updateOne({ _id: target._id, status: 'locked' }, { $set: { status: 'active' } }),
     })
-    : await apply();
+    : await write();
 
+  if (!result.matchedCount) throw rbac.userNotFound();
+  const updated = await User.findById(target._id).populate('roles', POPULATE_ROLES);
   if (!updated) throw rbac.userNotFound();
   return sendOk(res, updated.toApiJSON());
 });
@@ -215,9 +236,12 @@ router.delete('/:userId', requirePermission('users:delete'), async (req, res) =>
   if (String(target._id) === String(req.user._id)) {
     throw forbidden('SELF_ACTION_FORBIDDEN', 'Bạn không thể tự xóa tài khoản của chính mình.');
   }
-  const result = await rbac.withSuperAdminLock(async () => {
-    await rbac.assertNotLastSuperAdmin(target._id);
-    return User.updateOne({ _id: target._id, status: { $ne: 'deleted' } }, { $set: { status: 'deleted' } });
+  const result = await rbac.guardedSuperAdminMutation(target._id, {
+    write: () => User.updateOne(
+      { _id: target._id, status: { $ne: 'deleted' } },
+      { $set: { status: 'deleted' } }
+    ).maxTimeMS(rbac.GUARDED_OP_MAX_MS),
+    compensate: () => User.updateOne({ _id: target._id, status: 'deleted' }, { $set: { status: 'active' } }),
   });
   if (!result.matchedCount) throw rbac.userNotFound();
   return sendNoContent(res);
@@ -236,10 +260,8 @@ router.put('/:userId/roles/:roleId', requirePermission('roles:assign'), async (r
   const role = await loadRole(req.params.roleId);
   rbac.assertNoEscalation(req.permissions, role.permissions);
 
-  const result = await User.updateOne(
-    { _id: user._id, status: { $ne: 'deleted' } },
-    { $addToSet: { roles: role._id } }
-  );
+  // Đồng bộ với DELETE /roles/:id (không để lại tham chiếu mồ côi); idempotent.
+  const result = await rbac.assignRoleRef(user._id, role._id);
   if (!result.matchedCount) throw rbac.userNotFound();
   return sendNoContent(res);
 });
@@ -259,9 +281,12 @@ router.delete('/:userId/roles/:roleId', requirePermission('roles:assign'), async
     { $pull: { roles: role._id } }
   );
   const result = role.code === 'super-admin'
-    ? await rbac.withSuperAdminLock(async () => {
-      await rbac.assertNotLastSuperAdmin(user._id);
-      return pull();
+    ? await rbac.guardedSuperAdminMutation(user._id, {
+      write: () => pull().maxTimeMS(rbac.GUARDED_OP_MAX_MS),
+      compensate: () => User.updateOne(
+        { _id: user._id, status: { $ne: 'deleted' } },
+        { $addToSet: { roles: role._id } }
+      ),
     })
     : await pull();
   if (!result.matchedCount) throw rbac.userNotFound();

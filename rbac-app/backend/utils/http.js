@@ -51,7 +51,7 @@ const conflict = (code = 'CONFLICT', message = 'Xung đột dữ liệu.', detai
 
 // ---------- Handlers ----------
 const notFoundHandler = (req, res) =>
-  sendError(res, 404, 'NOT_FOUND', 'Không tìm thấy đường dẫn yêu cầu.');
+  sendError(res, 404, 'ENDPOINT_NOT_FOUND', 'Không tìm thấy đường dẫn yêu cầu.');
 
 // eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
@@ -63,7 +63,7 @@ const errorHandler = (err, req, res, next) => {
 
   // JSON body lỗi cú pháp / quá lớn (body-parser)
   if (err && err.type === 'entity.parse.failed') {
-    return sendError(res, 400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ.', [
+    return sendError(res, 400, 'MALFORMED_JSON', 'Nội dung yêu cầu không phải JSON hợp lệ.', [
       { field: 'body', issue: 'INVALID_JSON', message: 'Nội dung JSON không hợp lệ.' },
     ]);
   }

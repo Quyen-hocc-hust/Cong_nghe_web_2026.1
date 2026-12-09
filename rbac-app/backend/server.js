@@ -14,6 +14,7 @@ const usersRoutes = require('./routes/users');
 const rolesRoutes = require('./routes/roles');
 const permissionsRoutes = require('./routes/permissions');
 const { errorHandler, notFoundHandler, sendOk, sendError } = require('./utils/http');
+const { drainLocks } = require('./utils/rbac');
 
 const REQUIRED_ENV = ['MONGODB_URI', 'JWT_SECRET', 'ACCESS_TOKEN_TTL'];
 
@@ -25,6 +26,11 @@ function validateEnv() {
   const ttl = Number(process.env.ACCESS_TOKEN_TTL);
   if (!Number.isInteger(ttl) || ttl <= 0) {
     throw new Error('ACCESS_TOKEN_TTL phải là số nguyên dương (giây).');
+  }
+  // Chặn chạy nhầm với placeholder copy nguyên từ .env.example (giá trị công khai, không phải secret).
+  const placeholders = ['MONGODB_URI', 'JWT_SECRET'].filter((k) => /^<.*>$/.test(process.env[k].trim()));
+  if (placeholders.length) {
+    throw new Error(`Biến môi trường còn là placeholder, hãy điền giá trị thật: ${placeholders.join(', ')}`);
   }
   if (process.env.JWT_SECRET.length < 16) {
     throw new Error('JWT_SECRET quá ngắn (khuyến nghị >= 32 ký tự ngẫu nhiên).');
@@ -86,8 +92,14 @@ async function start() {
     console.log(`[SERVER] Đang chạy tại http://localhost:${port}`);
   });
 
+  let shuttingDown = false;
   const shutdown = async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     server.close();
+    if (server.closeIdleConnections) server.closeIdleConnections();
+    // Chờ các critical section (khóa super-admin) đang chạy xong để không bỏ lại lệnh ghi dở/khóa mồ côi.
+    await drainLocks(8000);
     await mongoose.disconnect();
     process.exit(0);
   };

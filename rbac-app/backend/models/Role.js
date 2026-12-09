@@ -23,6 +23,9 @@ const roleSchema = new mongoose.Schema(
     description: { type: String, default: null },
     isSystem: { type: Boolean, default: false, immutable: true },
     permissions: { type: [String], default: [] },
+    // Trường nội bộ cho giao thức xóa role an toàn (utils/rbac.js); không bao giờ trả ra API.
+    deletingUntil: { type: Date, select: false },
+    deletionId: { type: String, select: false },
   },
   {
     timestamps: true,
@@ -32,6 +35,8 @@ const roleSchema = new mongoose.Schema(
         ret.id = String(ret._id);
         delete ret._id;
         delete ret.__v;
+        delete ret.deletingUntil;
+        delete ret.deletionId;
         return ret;
       },
     },
