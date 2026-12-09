@@ -81,19 +81,26 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
 .rolerow { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
 .rolerow .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 768px) { .modal { width: 95%; } .modal.wide { width: 95%; } }
+.modal:focus { outline: none; }
+tbody[aria-busy="true"] { opacity: .6; }
+.banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #fff4e5; border: 1px solid #f5c98b; color: #7a3e00; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script type="text/babel">
-const { useState, useEffect, useCallback, useRef } = React;
+const { useState, useEffect, useCallback, useRef, useId } = React;
 
 // ---------- Axios instance ----------
 const API_BASE = "http://localhost:3001/api/v1";
 const TOKEN_KEY = "rbac_token";
 const getToken = () => sessionStorage.getItem(TOKEN_KEY);
-const setToken = (t) => (t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY));
+let sessionEnding = false; // true sau khi đã báo "phiên kết thúc"; chống phát lặp khi nhiều request cùng lỗi
+const setToken = (t) => {
+  if (t) { sessionEnding = false; sessionStorage.setItem(TOKEN_KEY, t); }
+  else sessionStorage.removeItem(TOKEN_KEY);
+};
 
 const api = axios.create({ baseURL: API_BASE, timeout: 10000 });
 
@@ -124,9 +131,15 @@ api.interceptors.response.use(
       details: data?.error?.details || [],
     };
     const isLogin = (error.config?.url || "").endsWith("/auth/tokens");
-    if (status === 401 && !isLogin) {
-      setToken(null);
-      window.dispatchEvent(new Event("auth:expired"));
+    // Chỉ 401 và 403 có code ACCOUNT_LOCKED kết thúc phiên; các 403 khác (FORBIDDEN...) KHÔNG.
+    const locked = status === 403 && err.code === "ACCOUNT_LOCKED";
+    if ((status === 401 || locked) && !isLogin) {
+      err.sessionEnded = true; // tầng gọi không hiện thêm thông báo lỗi riêng
+      if (!sessionEnding) {
+        sessionEnding = true;
+        setToken(null);
+        window.dispatchEvent(new CustomEvent("auth:expired", { detail: { code: err.code } }));
+      }
     }
     return Promise.reject(err);
   }
@@ -204,7 +217,7 @@ function MyProfile({ me }) {
         <dd>{me.roles.length ? me.roles.map((r) => <span key={r.id} className="badge" title={r.code}>{r.name}</span>)
           : <span className="muted">Chưa có vai trò</span>}</dd>
         <dt>Quyền hiệu lực</dt>
-        <dd>{me.permissions.length ? me.permissions.map((p) => <span key={p} className="badge perm">{p}</span>)
+        <dd>{me.unverified ? <span className="muted">Chưa xác minh được quyền hiện tại.</span> : me.permissions.length ? me.permissions.map((p) => <span key={p} className="badge perm">{p}</span>)
           : <span className="muted">Không có quyền nào</span>}</dd>
       </dl>
     </div>
@@ -226,19 +239,94 @@ const PHONE_RE = /^\+[1-9]\d{7,14}$/;
 const PASSWORD_RE = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 const ROLE_CODE_RE = /^[a-z][a-z0-9-]{2,49}$/;
 
+// ---------- Modal: focus trap, trả focus, khóa cuộn, hỗ trợ lồng nhau ----------
+const modalStack = [];
+const scrollLock = { count: 0, overflow: "", paddingRight: "" };
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+const focusablesIn = (el) => (el ? [...el.querySelectorAll(FOCUSABLE)].filter((n) => n.getClientRects().length > 0) : []);
+
+function syncPageInert() { // nền không nhận focus/đọc màn hình khi còn modal; Toast nằm ngoài #root nên vẫn dùng được
+  const root = document.getElementById("root");
+  const open = modalStack.length > 0;
+  root.toggleAttribute("inert", open);
+  if (open) root.setAttribute("aria-hidden", "true"); else root.removeAttribute("aria-hidden");
+}
+function lockScroll() {
+  if (scrollLock.count++ > 0) return;
+  const b = document.body;
+  scrollLock.overflow = b.style.overflow;
+  scrollLock.paddingRight = b.style.paddingRight;
+  const bar = window.innerWidth - document.documentElement.clientWidth; // bù thanh cuộn để nội dung không giật
+  b.style.overflow = "hidden";
+  if (bar > 0) b.style.paddingRight = `${bar}px`;
+}
+function unlockScroll() {
+  if (--scrollLock.count > 0) return;
+  scrollLock.count = 0;
+  document.body.style.overflow = scrollLock.overflow;
+  document.body.style.paddingRight = scrollLock.paddingRight;
+}
+// Trả focus về nút đã mở modal; nếu nút đã bị gỡ khỏi DOM thì tìm lại theo data-focus-key, cuối cùng về tab đang chọn
+function restoreFocus(opener, key) {
+  const target = (opener && document.contains(opener) && opener)
+    || (key && document.querySelector(`[data-focus-key="${key}"]`))
+    || document.querySelector('.tabs [aria-selected="true"]');
+  if (target) target.focus();
+}
+
 function Modal({ title, onClose, children, wide }) {
+  const titleId = useId();
+  const dialogRef = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose; // luôn gọi onClose mới nhất (có thể là no-op khi đang lưu)
+  const openerRef = useRef(document.activeElement);
+
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return (
+    const token = {};
+    const opener = openerRef.current;
+    const key = opener?.dataset?.focusKey;
+    const dlg = dialogRef.current;
+    const isTop = () => modalStack[modalStack.length - 1] === token;
+    modalStack.push(token);
+    lockScroll();
+    syncPageInert();
+    (dlg.querySelector("[data-autofocus]") || focusablesIn(dlg.querySelector(".modal-body"))[0] || focusablesIn(dlg)[0] || dlg).focus();
+
+    const onKey = (e) => {
+      if (!isTop() || e.defaultPrevented) return;
+      if (e.key === "Escape") { e.preventDefault(); closeRef.current(); return; }
+      if (e.key !== "Tab") return;
+      const items = focusablesIn(dlg);
+      if (!items.length) { e.preventDefault(); dlg.focus(); return; }
+      const active = document.activeElement;
+      const inside = dlg.contains(active);
+      if (e.shiftKey && (!inside || active === items[0] || active === dlg)) { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (!e.shiftKey && (!inside || active === items[items.length - 1])) { e.preventDefault(); items[0].focus(); }
+    };
+    const onFocusIn = (e) => {
+      if (!isTop() || dlg.contains(e.target) || e.target.closest?.(".toasts")) return;
+      (focusablesIn(dlg)[0] || dlg).focus();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocusIn);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocusIn);
+      modalStack.splice(modalStack.indexOf(token), 1);
+      unlockScroll();
+      syncPageInert();
+      setTimeout(() => restoreFocus(opener, key), 0);
+    };
+  }, []);
+
+  return ReactDOM.createPortal(
     <div className="overlay" onMouseDown={onClose}>
-      <div className={`modal${wide ? " wide" : ""}`} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()}>
-        <div className="modal-head"><h2>{title}</h2><button aria-label="Đóng" onClick={onClose}>×</button></div>
-        {children}
+      <div ref={dialogRef} tabIndex={-1} className={`modal${wide ? " wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="modal-head"><h2 id={titleId}>{title}</h2><button aria-label="Đóng" onClick={onClose}>×</button></div>
+        <div className="modal-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -247,7 +335,7 @@ function ConfirmDialog({ title, message, confirmLabel, busy, onConfirm, onCancel
     <Modal title={title} onClose={busy ? () => {} : onCancel}>
       <p>{message}</p>
       <div className="modal-actions">
-        <button onClick={onCancel} disabled={busy}>Hủy</button>
+        <button data-autofocus onClick={onCancel} disabled={busy}>Hủy</button>
         <button className="danger" onClick={onConfirm} disabled={busy}>{busy ? "Đang xử lý…" : confirmLabel}</button>
       </div>
     </Modal>
@@ -269,9 +357,9 @@ function Pager({ meta, limit, onPage, onLimit }) {
 }
 
 function TableState({ cols, loading, error, empty, onRetry }) {
-  if (loading) return <tr><td className="state" colSpan={cols}>Đang tải dữ liệu…</td></tr>;
+  if (loading && empty) return <tr><td className="state" colSpan={cols}>Đang tải dữ liệu…</td></tr>;
   if (error) return <tr><td className="state" colSpan={cols}><span style={{ color: "var(--danger)" }}>{error}</span>{" "}<button onClick={onRetry}>Thử lại</button></td></tr>;
-  if (empty) return <tr><td className="state" colSpan={cols}>Không có dữ liệu.</td></tr>;
+  if (empty && !loading) return <tr><td className="state" colSpan={cols}>Không có dữ liệu.</td></tr>;
   return null;
 }
 
@@ -279,16 +367,20 @@ function TableState({ cols, loading, error, empty, onRetry }) {
 function useFetchList(path, params, onError) {
   const [state, setState] = useState({ data: [], meta: { page: 1, limit: 10, totalItems: 0, totalPages: 1 }, loading: true, error: "" });
   const seq = useRef(0);
-  const key = JSON.stringify(params);
+  const key = JSON.stringify({ ...params, page: Math.max(1, Number(params.page) || 1) }); // page luôn >= 1
   const load = useCallback(async () => {
     const id = ++seq.current;
     setState((s) => ({ ...s, loading: true, error: "" }));
     try {
       const { data } = await api.get(path, { params: JSON.parse(key) });
-      if (id === seq.current) setState({ data: data.data, meta: data.meta, loading: false, error: "" });
+      if (id === seq.current) {
+        // Backend trả totalPages = 0 khi không có bản ghi; luôn chuẩn hóa >= 1
+        const meta = { ...data.meta, totalPages: Math.max(1, Number(data.meta?.totalPages) || 0) };
+        setState({ data: data.data, meta, loading: false, error: "" });
+      }
     } catch (err) {
       if (id !== seq.current) return;
-      setState((s) => ({ ...s, loading: false, error: err.status === 401 ? "" : err.message }));
+      setState((s) => ({ ...s, loading: false, error: err.sessionEnded ? "" : err.message }));
       onError(err);
     }
   }, [path, key, onError]);
@@ -487,7 +579,7 @@ function UsersPage({ me, notify, reloadMe }) {
   const [busy, setBusy] = useState(false);
 
   const handleError = useCallback((err) => {
-    if (err.status === 401) return; // interceptor đã xử lý
+    if (err.sessionEnded) return; // interceptor đã xử lý (401 / ACCOUNT_LOCKED)
     notify("error", err.message);
     if (err.status === 403) reloadMe(); // quyền có thể vừa thay đổi
   }, [notify, reloadMe]);
@@ -497,14 +589,14 @@ function UsersPage({ me, notify, reloadMe }) {
     return () => clearTimeout(t);
   }, [input]);
 
-  const params = { page, limit, sort };
+  const params = { page: Math.max(1, page), limit, sort };
   if (q) params.q = q;
   if (status) params.status = status;
   if (roleId) params.roleId = roleId;
   const [list, reload] = useFetchList("/users", params, handleError);
   const { data: users, meta, loading, error } = list;
 
-  useEffect(() => { if (!loading && !error && page > meta.totalPages) setPage(meta.totalPages); }, [loading, error, page, meta.totalPages]);
+  useEffect(() => { if (!loading && !error && page > meta.totalPages) setPage(Math.max(1, meta.totalPages)); }, [loading, error, page, meta.totalPages]);
 
   useEffect(() => {
     if (!can(me, "roles:read")) return;
@@ -548,14 +640,14 @@ function UsersPage({ me, notify, reloadMe }) {
           <option value="email">Email A–Z</option><option value="-email">Email Z–A</option>
           <option value="-lastLoginAt">Đăng nhập gần nhất</option>
         </select>
-        {can(me, "users:create") && <button className="primary" onClick={() => setEditing(null)}>+ Thêm người dùng</button>}
+        {can(me, "users:create") && <button className="primary" data-focus-key="add-user" onClick={() => setEditing(null)}>+ Thêm người dùng</button>}
       </div>
       <div className="table-wrap">
         <table>
           <thead><tr><th>ID</th><th>Họ tên</th><th>Email</th><th>Điện thoại</th><th>Trạng thái</th><th>Vai trò</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
-          <tbody>
+          <tbody aria-busy={loading}>
             <TableState cols={8} loading={loading} error={error} empty={users.length === 0} onRetry={reload} />
-            {!loading && !error && users.map((u) => {
+            {!error && users.map((u) => {
               const isSelf = String(u.id) === String(me.id);
               return (
                 <tr key={u.id}>
@@ -567,9 +659,9 @@ function UsersPage({ me, notify, reloadMe }) {
                   <td>{u.roles.map((r) => <span key={r.id} className="badge" title={r.code}>{r.name}</span>)}</td>
                   <td>{fmtDate(u.createdAt)}</td>
                   <td className="actions">
-                    {can(me, "users:update") && <button onClick={() => setEditing(u)}>Sửa</button>}
-                    <button onClick={() => setViewing(u)}>{canAssignUi ? "Vai trò" : "Xem vai trò"}</button>
-                    {can(me, "users:delete") && <button className="danger" disabled={isSelf} title={isSelf ? "Không thể tự xóa chính mình" : ""} onClick={() => setDeleting(u)}>Xóa</button>}
+                    {can(me, "users:update") && <button data-focus-key={`edit-${u.id}`} onClick={() => setEditing(u)}>Sửa</button>}
+                    <button data-focus-key={`roles-${u.id}`} onClick={() => setViewing(u)}>{canAssignUi ? "Vai trò" : "Xem vai trò"}</button>
+                    {can(me, "users:delete") && <button className="danger" disabled={isSelf} title={isSelf ? "Không thể tự xóa chính mình" : ""} data-focus-key={`delete-${u.id}`} onClick={() => setDeleting(u)}>Xóa</button>}
                   </td>
                 </tr>
               );
@@ -756,7 +848,7 @@ function RolesPage({ me, notify, reloadMe }) {
   const [busy, setBusy] = useState(false);
 
   const handleError = useCallback((err) => {
-    if (err.status === 401) return;
+    if (err.sessionEnded) return;
     notify("error", err.message);
     if (err.status === 403) reloadMe();
   }, [notify, reloadMe]);
@@ -766,11 +858,11 @@ function RolesPage({ me, notify, reloadMe }) {
     return () => clearTimeout(t);
   }, [input]);
 
-  const params = { page, limit };
+  const params = { page: Math.max(1, page), limit };
   if (q) params.q = q;
   const [list, reload] = useFetchList("/roles", params, handleError);
   const { data: roles, meta, loading, error } = list;
-  useEffect(() => { if (!loading && !error && page > meta.totalPages) setPage(meta.totalPages); }, [loading, error, page, meta.totalPages]);
+  useEffect(() => { if (!loading && !error && page > meta.totalPages) setPage(Math.max(1, meta.totalPages)); }, [loading, error, page, meta.totalPages]);
 
   // Danh mục quyền lấy từ API, không hardcode
   useEffect(() => {
@@ -800,14 +892,14 @@ function RolesPage({ me, notify, reloadMe }) {
     <div>
       <div className="toolbar">
         <input className="grow" placeholder="Tìm theo tên, mã vai trò (tối thiểu 2 ký tự)…" value={input} onChange={(e) => setInput(e.target.value)} />
-        {can(me, "roles:create") && <button className="primary" onClick={() => setEditing(null)}>+ Thêm vai trò</button>}
+        {can(me, "roles:create") && <button className="primary" data-focus-key="add-role" onClick={() => setEditing(null)}>+ Thêm vai trò</button>}
       </div>
       <div className="table-wrap">
         <table>
           <thead><tr><th>Mã</th><th>Tên</th><th>Mô tả</th><th>Loại</th><th>Số quyền</th><th>Số người dùng</th><th>Thao tác</th></tr></thead>
-          <tbody>
+          <tbody aria-busy={loading}>
             <TableState cols={7} loading={loading} error={error} empty={roles.length === 0} onRetry={reload} />
-            {!loading && !error && roles.map((r) => (
+            {!error && roles.map((r) => (
               <tr key={r.id}>
                 <td className="mono">{r.code}</td>
                 <td>{r.name}</td>
@@ -816,10 +908,10 @@ function RolesPage({ me, notify, reloadMe }) {
                 <td>{r.permissions.length}</td>
                 <td>{r.userCount}</td>
                 <td className="actions">
-                  <button onClick={() => setDetail(r)}>Quyền</button>
-                  {can(me, "roles:update") && <button onClick={() => setEditing(r)}>Sửa</button>}
+                  <button data-focus-key={`perm-${r.id}`} onClick={() => setDetail(r)}>Quyền</button>
+                  {can(me, "roles:update") && <button data-focus-key={`edit-role-${r.id}`} onClick={() => setEditing(r)}>Sửa</button>}
                   {can(me, "roles:delete") && !r.isSystem && (
-                    <button className="danger" disabled={r.userCount > 0} title={r.userCount > 0 ? "Vai trò đang được gán cho người dùng" : ""} onClick={() => setDeleting(r)}>Xóa</button>
+                    <button className="danger" disabled={r.userCount > 0} title={r.userCount > 0 ? "Vai trò đang được gán cho người dùng" : ""} data-focus-key={`delete-role-${r.id}`} onClick={() => setDeleting(r)}>Xóa</button>
                   )}
                 </td>
               </tr>
@@ -848,6 +940,8 @@ function App() {
   const [tab, setTab] = useState("me");
   const [toasts, setToasts] = useState([]);
   const timers = useRef({});
+  const meSeq = useRef(0);       // bỏ qua kết quả /me đến muộn (sau logout, hết phiên hoặc có lần gọi mới hơn)
+  const lastToast = useRef({});  // chống toast trùng nội dung trong thời gian ngắn
 
   const dismiss = useCallback((id) => {
     clearTimeout(timers.current[id]);
@@ -856,16 +950,40 @@ function App() {
   }, []);
 
   const notify = useCallback((type, text) => {
-    const id = Date.now() + Math.random();
+    const now = Date.now();
+    if (now - (lastToast.current[text] || 0) < 1500) return;
+    lastToast.current[text] = now;
+    const id = now + Math.random();
     setToasts((list) => [...list.slice(-2), { id, type, text }]);
     timers.current[id] = setTimeout(() => dismiss(id), 4000);
   }, [dismiss]);
 
+  // Dùng cho đăng nhập / khôi phục phiên: ném lỗi để nơi gọi tự xử lý
   const loadMe = useCallback(async () => {
+    const id = ++meSeq.current;
     const { data } = await api.get("/me");
-    setMe(data);
+    if (id === meSeq.current) setMe(data);
     return data;
   }, []);
+
+  // Đồng bộ lại quyền sau khi đổi role/permission hoặc gặp 403. KHÔNG BAO GIỜ ném lỗi.
+  //  - 401 / 403 ACCOUNT_LOCKED: interceptor đã kết thúc phiên (về Login)
+  //  - mất mạng, timeout, 5xx, 403 khác: không xác minh được -> bỏ quyền cũ, báo và cho thử lại
+  const refreshMe = useCallback(async () => {
+    const id = ++meSeq.current;
+    try {
+      const { data } = await api.get("/me");
+      if (id === meSeq.current) setMe(data);
+      return true;
+    } catch (err) {
+      if (id !== meSeq.current || err.sessionEnded) return false;
+      setMe((prev) => (prev ? { ...prev, permissions: [], unverified: true } : prev));
+      notify("error", err.status === 0
+        ? "Mất kết nối: chưa xác minh được quyền hiện tại, đã tạm ẩn các chức năng quản trị."
+        : `Chưa xác minh được quyền hiện tại: ${err.message}`);
+      return false;
+    }
+  }, [notify]);
 
   // Khôi phục phiên sau khi reload: còn token -> gọi lại /me
   useEffect(() => {
@@ -874,7 +992,7 @@ function App() {
       try {
         await loadMe();
       } catch (err) {
-        if (err.status !== 401) notify("error", err.message); // 401 đã được interceptor xử lý
+        if (!err.sessionEnded) notify("error", err.message); // 401 / ACCOUNT_LOCKED đã được interceptor xử lý
       } finally {
         setChecking(false);
       }
@@ -883,16 +1001,20 @@ function App() {
 
   // Interceptor báo 401 -> về màn hình đăng nhập
   useEffect(() => {
-    const onExpired = () => {
+    const onExpired = (e) => {
+      meSeq.current++; // hủy mọi /me đang chờ
       setMe(null);
       setTab("me");
-      notify("warning", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+      notify("warning", e.detail?.code === "ACCOUNT_LOCKED"
+        ? "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên."
+        : "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
     };
     window.addEventListener("auth:expired", onExpired);
     return () => window.removeEventListener("auth:expired", onExpired);
   }, [notify]);
 
   const logout = () => {
+    meSeq.current++;
     setToken(null);
     setMe(null);
     setTab("me");
@@ -923,18 +1045,24 @@ function App() {
             </div>
             <button onClick={logout}>Đăng xuất</button>
           </div>
+          {me.unverified && (
+            <div className="banner" role="alert">
+              <span>Chưa xác minh được quyền hiện tại nên các chức năng quản trị đang bị ẩn.</span>
+              <button onClick={() => refreshMe()}>Thử lại</button>
+            </div>
+          )}
           <div className="tabs" role="tablist">
             {tabs.map((t) => (
               <button key={t.key} role="tab" aria-selected={current === t.key}
                 className={current === t.key ? "active" : ""} onClick={() => setTab(t.key)}>{t.label}</button>
             ))}
           </div>
-          {current === "users" && <UsersPage me={me} notify={notify} reloadMe={loadMe} />}
-          {current === "roles" && <RolesPage me={me} notify={notify} reloadMe={loadMe} />}
+          {current === "users" && <UsersPage me={me} notify={notify} reloadMe={refreshMe} />}
+          {current === "roles" && <RolesPage me={me} notify={notify} reloadMe={refreshMe} />}
           {current === "me" && <MyProfile me={me} />}
         </>
       )}
-      <Toasts items={toasts} onClose={dismiss} />
+      {ReactDOM.createPortal(<Toasts items={toasts} onClose={dismiss} />, document.body)}
     </div>
   );
 }
