@@ -96,17 +96,16 @@ const { useState, useEffect, useCallback, useRef, useId } = React;
 const API_BASE = "http://localhost:3001/api/v1";
 const TOKEN_KEY = "rbac_token";
 const getToken = () => sessionStorage.getItem(TOKEN_KEY);
-let sessionEnding = false; // true sau khi đã báo "phiên kết thúc"; chống phát lặp khi nhiều request cùng lỗi
-const setToken = (t) => {
-  if (t) { sessionEnding = false; sessionStorage.setItem(TOKEN_KEY, t); }
-  else sessionStorage.removeItem(TOKEN_KEY);
-};
+let endedToken = null; // token của phiên VỪA bị kết thúc: nhận ra các 401 đồng thời cùng phiên đó (không báo lặp)
+const setToken = (t) => (t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY));
+const isSilent = (err) => !!(err && (err.sessionEnded || err.stale)); // lỗi đã được interceptor xử lý, không hiện thêm thông báo
 
 const api = axios.create({ baseURL: API_BASE, timeout: 10000 });
 
 // Request: gắn Bearer token cho mọi request (chỉ làm ở đây)
 api.interceptors.request.use((config) => {
   const token = getToken();
+  config.sentToken = token || null; // ghi lại token thực sự được gửi đi, để đối chiếu khi response về muộn
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -134,11 +133,17 @@ api.interceptors.response.use(
     // Chỉ 401 và 403 có code ACCOUNT_LOCKED kết thúc phiên; các 403 khác (FORBIDDEN...) KHÔNG.
     const locked = status === 403 && err.code === "ACCOUNT_LOCKED";
     if ((status === 401 || locked) && !isLogin) {
-      err.sessionEnded = true; // tầng gọi không hiện thêm thông báo lỗi riêng
-      if (!sessionEnding) {
-        sessionEnding = true;
+      const sent = error.config?.sentToken;
+      if (sent && sent === getToken()) {
+        // Phiên HIỆN TẠI bị từ chối: kết thúc phiên và phát sự kiện đúng 1 lần
+        endedToken = sent;
         setToken(null);
+        err.sessionEnded = true;
         window.dispatchEvent(new CustomEvent("auth:expired", { detail: { code: err.code } }));
+      } else if (sent && sent === endedToken) {
+        err.sessionEnded = true; // request đồng thời của cùng phiên vừa kết thúc: im lặng, không phát lại
+      } else {
+        err.stale = true; // response muộn của phiên CŨ (đã đăng xuất / đăng nhập lại): không được đụng tới phiên hiện tại
       }
     }
     return Promise.reject(err);
@@ -280,6 +285,8 @@ function Modal({ title, onClose, children, wide }) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose; // luôn gọi onClose mới nhất (có thể là no-op khi đang lưu)
   const openerRef = useRef(document.activeElement);
+  const lastFocusRef = useRef(null); // phần tử cuối cùng được focus bên trong dialog
+  const parkedRef = useRef(false);   // true khi focus đang được "đỗ" tạm ở dialog vì nút cũ đang disabled
 
   useEffect(() => {
     const token = {};
@@ -291,6 +298,9 @@ function Modal({ title, onClose, children, wide }) {
     lockScroll();
     syncPageInert();
     (dlg.querySelector("[data-autofocus]") || focusablesIn(dlg.querySelector(".modal-body"))[0] || focusablesIn(dlg)[0] || dlg).focus();
+    lastFocusRef.current = document.activeElement;
+    const onDlgFocusIn = (e) => { if (e.target !== dlg) { lastFocusRef.current = e.target; parkedRef.current = false; } };
+    dlg.addEventListener("focusin", onDlgFocusIn);
 
     const onKey = (e) => {
       if (!isTop() || e.defaultPrevented) return;
@@ -312,12 +322,29 @@ function Modal({ title, onClose, children, wide }) {
     return () => {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("focusin", onFocusIn);
+      dlg.removeEventListener("focusin", onDlgFocusIn);
       modalStack.splice(modalStack.indexOf(token), 1);
       unlockScroll();
       syncPageInert();
       setTimeout(() => restoreFocus(opener, key), 0);
     };
   }, []);
+
+  // Sau MỖI lần render: nếu focus bị rơi về <body> (nút đang focus vừa bị disabled/gỡ khỏi DOM) thì đưa lại vào dialog.
+  //  - nút cũ dùng được -> quay lại đúng nút đó (vd. "Lưu" sau khi server trả lỗi)
+  //  - nút cũ đang disabled -> đỗ tạm ở dialog, và trả lại nút ngay khi nó bật lại
+  //  - nút cũ đã bị gỡ -> phần tử focus được đầu tiên trong nội dung
+  useEffect(() => {
+    const dlg = dialogRef.current;
+    if (!dlg || modalStack[modalStack.length - 1] === undefined) return;
+    const active = document.activeElement;
+    const lost = !active || active === document.body;
+    if (!lost && !(active === dlg && parkedRef.current)) return;
+    const last = lastFocusRef.current;
+    if (last && dlg.contains(last) && !last.disabled && last.getClientRects().length > 0) { last.focus(); parkedRef.current = false; }
+    else if (last && dlg.contains(last)) { dlg.focus(); parkedRef.current = true; }
+    else { (focusablesIn(dlg.querySelector(".modal-body"))[0] || dlg).focus(); parkedRef.current = false; }
+  });
 
   return ReactDOM.createPortal(
     <div className="overlay" onMouseDown={onClose}>
@@ -380,7 +407,7 @@ function useFetchList(path, params, onError) {
       }
     } catch (err) {
       if (id !== seq.current) return;
-      setState((s) => ({ ...s, loading: false, error: err.sessionEnded ? "" : err.message }));
+      setState((s) => ({ ...s, loading: false, error: isSilent(err) ? "" : err.message }));
       onError(err);
     }
   }, [path, key, onError]);
@@ -396,6 +423,9 @@ function UserModal({ user, roles, me, notify, onClose, onSaved, onError }) {
   const [form, setForm] = useState({ email: user?.email || "", fullName: user?.fullName || "", phone: user?.phone || "", password: "", status: user?.status || "active", roleIds: [] });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [focusReq, setFocusReq] = useState(null);
+  const focusFirstError = (errs) => { const k = ["email", "fullName", "phone", "password", "status"].find((x) => errs[x]); if (k) setFocusReq({ id: `u-${k}`, n: Date.now() }); };
+  useEffect(() => { if (focusReq) document.getElementById(focusReq.id)?.focus(); }, [focusReq]);
   const set = (k, v) => setForm({ ...form, [k]: v });
   const toggleRole = (id) => set("roleIds", form.roleIds.includes(id) ? form.roleIds.filter((x) => x !== id) : [...form.roleIds, id]);
 
@@ -406,6 +436,7 @@ function UserModal({ user, roles, me, notify, onClose, onSaved, onError }) {
     if (form.phone.trim() && !PHONE_RE.test(form.phone.trim())) e.phone = "Dạng E.164, ví dụ +84912345678";
     if (isNew && !PASSWORD_RE.test(form.password)) e.password = "Tối thiểu 8 ký tự, có chữ hoa, chữ số và ký tự đặc biệt";
     setErrors(e);
+    focusFirstError(e);
     return Object.keys(e).length === 0;
   };
 
@@ -428,7 +459,8 @@ function UserModal({ user, roles, me, notify, onClose, onSaved, onError }) {
     } catch (err) {
       const fe = fieldErrors(err);
       setErrors(fe);
-      if (!Object.keys(fe).length) onError(err);
+      focusFirstError(fe); // lỗi theo field -> focus vào ô lỗi đầu tiên
+      if (!Object.keys(fe).length) onError(err); // lỗi khác -> toast; focus quay lại nút Lưu nhờ Modal
     } finally {
       setSaving(false);
     }
@@ -437,7 +469,7 @@ function UserModal({ user, roles, me, notify, onClose, onSaved, onError }) {
   const Field = ({ k, label, type = "text", ...rest }) => (
     <div className="field">
       <label htmlFor={`u-${k}`}>{label}</label>
-      <input id={`u-${k}`} type={type} value={form[k]} onChange={(e) => set(k, e.target.value)} {...rest} />
+      <input id={`u-${k}`} aria-invalid={!!errors[k]} type={type} value={form[k]} onChange={(e) => set(k, e.target.value)} {...rest} />
       {errors[k] && <div className="err">{errors[k]}</div>}
     </div>
   );
@@ -579,7 +611,7 @@ function UsersPage({ me, notify, reloadMe }) {
   const [busy, setBusy] = useState(false);
 
   const handleError = useCallback((err) => {
-    if (err.sessionEnded) return; // interceptor đã xử lý (401 / ACCOUNT_LOCKED)
+    if (isSilent(err)) return; // interceptor đã xử lý (401 / ACCOUNT_LOCKED / phản hồi của phiên cũ)
     notify("error", err.message);
     if (err.status === 403) reloadMe(); // quyền có thể vừa thay đổi
   }, [notify, reloadMe]);
@@ -708,6 +740,9 @@ function RoleModal({ role, catalog, me, notify, onClose, onSaved, onError }) {
   const [perms, setPerms] = useState([]);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [focusReq, setFocusReq] = useState(null);
+  const focusFirstError = (errs) => { const id = { code: "r-code", name: "r-name", description: "r-desc" }; const k = ["code", "name", "description"].find((x) => errs[x]); if (k) setFocusReq({ id: id[k], n: Date.now() }); };
+  useEffect(() => { if (focusReq) document.getElementById(focusReq.id)?.focus(); }, [focusReq]);
   const set = (k, v) => setForm({ ...form, [k]: v });
   const toggle = (c) => setPerms(perms.includes(c) ? perms.filter((x) => x !== c) : [...perms, c]);
 
@@ -716,6 +751,7 @@ function RoleModal({ role, catalog, me, notify, onClose, onSaved, onError }) {
     if (isNew && !ROLE_CODE_RE.test(form.code.trim())) e.code = "Chữ thường, số, gạch nối; 3–50 ký tự; bắt đầu bằng chữ";
     if (form.name.trim().length < 2) e.name = "Tên vai trò phải có ít nhất 2 ký tự";
     setErrors(e);
+    focusFirstError(e);
     return Object.keys(e).length === 0;
   };
   const submit = async () => {
@@ -740,7 +776,8 @@ function RoleModal({ role, catalog, me, notify, onClose, onSaved, onError }) {
     } catch (err) {
       const fe = fieldErrors(err);
       setErrors(fe);
-      if (!Object.keys(fe).length) onError(err);
+      focusFirstError(fe); // lỗi theo field -> focus vào ô lỗi đầu tiên
+      if (!Object.keys(fe).length) onError(err); // lỗi khác -> toast; focus quay lại nút Lưu nhờ Modal
     } finally {
       setSaving(false);
     }
@@ -848,7 +885,7 @@ function RolesPage({ me, notify, reloadMe }) {
   const [busy, setBusy] = useState(false);
 
   const handleError = useCallback((err) => {
-    if (err.sessionEnded) return;
+    if (isSilent(err)) return;
     notify("error", err.message);
     if (err.status === 403) reloadMe();
   }, [notify, reloadMe]);
@@ -976,7 +1013,7 @@ function App() {
       if (id === meSeq.current) setMe(data);
       return true;
     } catch (err) {
-      if (id !== meSeq.current || err.sessionEnded) return false;
+      if (id !== meSeq.current || isSilent(err)) return false;
       setMe((prev) => (prev ? { ...prev, permissions: [], unverified: true } : prev));
       notify("error", err.status === 0
         ? "Mất kết nối: chưa xác minh được quyền hiện tại, đã tạm ẩn các chức năng quản trị."
@@ -992,7 +1029,7 @@ function App() {
       try {
         await loadMe();
       } catch (err) {
-        if (!err.sessionEnded) notify("error", err.message); // 401 / ACCOUNT_LOCKED đã được interceptor xử lý
+        if (!isSilent(err)) notify("error", err.message); // 401 / ACCOUNT_LOCKED / phiên cũ đã được interceptor xử lý
       } finally {
         setChecking(false);
       }
