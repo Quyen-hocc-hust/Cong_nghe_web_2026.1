@@ -271,6 +271,19 @@ function unlockScroll() {
   document.body.style.overflow = scrollLock.overflow;
   document.body.style.paddingRight = scrollLock.paddingRight;
 }
+// Safari và Firefox trên macOS KHÔNG focus <button> khi click chuột: document.activeElement có thể là <body> hoặc một nút
+// cũ (vd. nút vừa được trả focus bằng code). Vì vậy ghi lại phần tử vừa được click (pha capture, chạy trước handler của React).
+// Cả chuột lẫn phím Enter/Space đều phát sinh sự kiện click, nên một nguồn này bao quát cả hai cách mở modal.
+const lastClick = { el: null, t: 0 };
+document.addEventListener("click", (e) => {
+  lastClick.el = e.target.closest?.("button,[role=button],a[href],input,select,textarea") || null;
+  lastClick.t = performance.now();
+}, true);
+const findOpener = () => {
+  if (lastClick.el && document.contains(lastClick.el) && performance.now() - lastClick.t < 1000) return lastClick.el;
+  const ae = document.activeElement;
+  return ae && ae !== document.body ? ae : null;
+};
 // Trả focus về nút đã mở modal; nếu nút đã bị gỡ khỏi DOM thì tìm lại theo data-focus-key, cuối cùng về tab đang chọn
 function restoreFocus(opener, key) {
   const target = (opener && document.contains(opener) && opener)
@@ -284,7 +297,8 @@ function Modal({ title, onClose, children, wide }) {
   const dialogRef = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose; // luôn gọi onClose mới nhất (có thể là no-op khi đang lưu)
-  const openerRef = useRef(document.activeElement);
+  const openerRef = useRef(undefined);
+  if (openerRef.current === undefined) openerRef.current = findOpener(); // chỉ tính ở lần render đầu
   const lastFocusRef = useRef(null); // phần tử cuối cùng được focus bên trong dialog
   const parkedRef = useRef(false);   // true khi focus đang được "đỗ" tạm ở dialog vì nút cũ đang disabled
 
