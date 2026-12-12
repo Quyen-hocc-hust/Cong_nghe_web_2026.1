@@ -4,14 +4,17 @@
 
 Trạng thái dưới đây phản ánh CONTEXT UPDATE Sprint 2 mới nhất được cung cấp cho QA. Đây là trạng thái review, không phải kết quả chạy test hay nghiệm thu Sprint 2.
 
-| Phạm vi | Review status | Reviewed commit |
+| Phạm vi | Reference status | SHA tham chiếu |
 |---|---|---|
-| Baseline | Baseline commit | `c3fbda77c0e82cf1bef46b17f8105f06cfb47ecf` |
-| Backend | **REQUEST CHANGES** | `7f9e8b303ae3914cf5a7d44f2cb3e4d235015a80` |
-| Frontend | **APPROVE WITH CONDITIONS** | `118c7cf77620b52b0f168b76509f4b7a120f467b` |
-| Integration | **REQUEST CHANGES** | Pair verification pending |
+| Baseline (`main`) | Reference | `c3fbda77c0e82cf1bef46b17f8105f06cfb47ecf` |
+| Backend (`fix/backend-hardening-s2`) | **Pre-final reference SHA; pending final validated commit (N1 patch)** | `9631939ce1a5776305357f22a5ebf6544d68b581` |
+| Frontend (`fix/frontend-hardening-s2`) | **Pre-final reference SHA; pending final validated commit (F4 browser test)** | `aa78a92fc863f2d2774e839ba8a8306d547d6ed6` |
+| QA branch (`test/docs/final-delivery-s2`) | Current documentation HEAD | `c5cbc4e5439d6c2b766844828dcfc015f883da63` |
+| Integration | **BLOCKED** | Pair verification requires final AI-1/AI-2 SHAs |
 
-Các hạng mục **F1, F4, F5 và Integration** đều có trạng thái **PENDING NEW COMMITS FROM AI-1 / AI-2**. Không ghi nhận PASS cho các mục này. Review status không thay thế việc checkout đúng commit, chạy regression hoặc xác minh cặp backend/frontend.
+*Pre-final reference SHAs — Subject to replacement when AI-1/AI-2 deliver final validated commits.*
+
+Các hạng mục **F1, F4, F5, N1 và Integration** đều đang **PENDING** commit cuối hoặc thực thi thực tế. Các SHA pre-final chỉ để tham chiếu, không chứng minh test đã chạy. Không ghi nhận PASS cho Sprint 2 trước khi checkout đúng SHA cuối, chạy regression và xác minh cặp backend/frontend.
 
 ## Mục tiêu và phạm vi
 
@@ -29,19 +32,20 @@ Tài liệu này lập kế hoạch kiểm thử dựa trên `docs/qa/repository
 
 | Test ID | Feature | Preconditions | Test Steps | Expected Result | Priority | Automation Candidate |
 |---|---|---|---|---|---|---|
-| AUTH-01 | Login hợp lệ | DB; account active có password đúng | POST `/api/v1/auth/tokens` với email/password hợp lệ | 200; có `tokenType=Bearer`, `accessToken`, `expiresIn`; cập nhật `lastLoginAt` | P0 | Yes |
+| AUTH-01 | Login hợp lệ | DB; account active có password đúng | POST `/api/v1/auth/tokens` với `grantType=password`, email/password hợp lệ | 200; có `tokenType=Bearer`, `accessToken`, `expiresIn`; cập nhật `lastLoginAt` | P0 | Yes |
 | AUTH-02 | Sai password/email không tồn tại | DB | Login với password sai, rồi email chưa tồn tại | Cả hai trả 401 `INVALID_CREDENTIALS`; không phát token | P0 | Yes |
 | AUTH-03 | Input login thiếu/sai định dạng | DB | Gửi thiếu email/password, email sai định dạng, password quá dài | 400 `VALIDATION_ERROR`; `details` chỉ rõ field/issue | P1 | Yes |
-| AUTH-04 | Token thiếu/sai/expired | DB; token giả và token hết hạn có thể tạo | GET `/me` lần lượt không Authorization, Bearer sai scheme, token giả/hết hạn | 401 envelope hợp đồng; không trả dữ liệu user | P0 | Yes |
+| AUTH-04 | Phân biệt ba lỗi 401 | DB; token giả và JWT hết hạn có thể tạo | GET `/me` không Authorization, với token malformed/forged, rồi với JWT hợp lệ chữ ký nhưng hết hạn | 401 lần lượt `UNAUTHENTICATED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`; envelope hợp lệ; không trả dữ liệu user | P0 | Yes |
 | AUTH-05 | User locked/deleted | DB; account phụ | Lock account rồi login và gọi API với token cũ; soft-delete account khác rồi gọi `/me` | Locked bị từ chối `ACCOUNT_LOCKED` (403); deleted bị từ chối (login 401 hoặc API 401) | P0 | Yes |
 | AUTH-06 | `/me` profile an toàn | DB; token active | GET `/api/v1/me` | 200; roles/permissions đúng; không lộ `passwordHash`, `_id`, `__v`; permissions A-Z | P1 | Yes |
 | AUTH-07 | Token TTL và claims | DB; TTL test ngắn | Login, decode token và kiểm tra claims; chờ hết hạn trong môi trường test nếu cần | HS256; payload chỉ gồm `sub`, `iat`, `exp`; TTL tương ứng cấu hình | P1 | Yes |
+| AUTH-08 | `grantType` bắt buộc và đúng giá trị | DB; account active | Login thiếu `grantType`, gửi giá trị khác `password`, rồi gửi đúng `password` | Hai request sai bị từ chối 400 theo validation contract; chỉ `grantType=password` được cấp token 200 | P0 | Yes |
 
 ### Authorization
 
 | Test ID | Feature | Preconditions | Test Steps | Expected Result | Priority | Automation Candidate |
 |---|---|---|---|---|---|---|
-| AUTHZ-01 | Thiếu token | DB | Gọi từng nhóm protected endpoints không token | 401 `UNAUTHORIZED` | P0 | Yes |
+| AUTHZ-01 | Thiếu token | DB | Gọi từng nhóm protected endpoints không token | 401 `UNAUTHENTICATED`; không có side effect | P0 | Yes |
 | AUTHZ-02 | Thiếu permission | DB; token MEM | Gọi users/roles/permissions endpoints | 403 `FORBIDDEN`; không có side effect | P0 | Yes |
 | AUTHZ-03 | Permission cần đủ tất cả | DB; actor có một trong nhiều permission được yêu cầu (nếu route nhiều code) | Gọi route yêu cầu nhiều code | 403 nếu thiếu bất kỳ permission nào | P1 | Yes |
 | AUTHZ-04 | Trạng thái locked/deleted được đọc lại mỗi request | DB; token cấp trước khi thay trạng thái | Khóa/xóa account sau khi token đã phát; gọi endpoint protected | Request kế tiếp bị từ chối; không dựa vào claims cũ | P0 | Yes |
@@ -65,12 +69,13 @@ Tài liệu này lập kế hoạch kiểm thử dựa trên `docs/qa/repository
 
 | Test ID | Feature | Preconditions | Test Steps | Expected Result | Priority | Automation Candidate |
 |---|---|---|---|---|---|---|
-| ROLE-01 | List roles và userCount | DB; AU/SA | GET `/roles` với pagination | 200; system roles trước, userCount đếm active/locked, không đếm deleted | P1 | Yes |
+| ROLE-01 | List, tìm kiếm, sắp xếp roles và userCount | DB; AU/SA; roles có tên khác nhau | GET `/roles` mặc định, với `q`, và với `sort` tăng/giảm dần | 200; `q` lọc theo contract; mặc định sort `name`; sort được yêu cầu phản ánh đúng thứ tự; userCount đếm active/locked, không đếm deleted | P1 | Yes |
 | ROLE-02 | Create custom role | DB; SA | POST role hợp lệ có/không permissions | 201 + Location; `isSystem=false`; permission trùng được loại; không cấp quyền vượt actor | P0 | Yes |
 | ROLE-03 | Role code unique/format | DB; SA | Tạo role trùng code, code uppercase/ký tự lạ/quá ngắn hoặc dài | Conflict duplicate code; invalid format trả 400 | P1 | Yes |
 | ROLE-04 | Get/Patch role | DB; SA/AU; custom role | GET detail; PATCH name/description; thử PATCH code/permissions/isSystem | GET/PATCH hợp lệ 200; field ngoài allowlist 400; unknown ID 404 | P1 | Yes |
 | ROLE-05 | Delete role guards | DB; SA; system, in-use và unused custom role | DELETE system role, role gán active/locked user, role rảnh | System 409 `SYSTEM_ROLE_PROTECTED`; in-use 409 `ROLE_IN_USE`; role rảnh 204 và tham chiếu treo được dọn | P0 | Yes |
 | ROLE-06 | Cạnh tranh delete và assignment | DB; SA; custom role | Đồng thời assign role vào user và delete role | Không để user tham chiếu role đã xóa/không nhất quán; xác định kết quả được hỗ trợ | P1 | Yes |
+| ROLE-07 | Validation query roles | DB; AU | Gửi `q` rỗng/quá ngắn, `sort` không hỗ trợ hoặc sai định dạng, query lặp và pagination ngoài giới hạn | Query sai trả 400 `INVALID_QUERY_PARAMETER` với field detail; query hợp lệ được chấp nhận | P1 | Yes |
 
 ### Permission Management
 
@@ -152,6 +157,25 @@ Tài liệu này lập kế hoạch kiểm thử dựa trên `docs/qa/repository
 | API-05 | CORS, health, unknown endpoint | App; DB state điều khiển được | Smoke health, preflight, unknown path, DB disconnected | Status/envelope đúng; app không nhận request protected trước khi DB connect | P1 | Yes |
 | API-06 | Concurrency and cleanup regression | DB isolated | Chạy đồng thời role permissions update, last-admin operations, role deletion/assignment | Không mất cập nhật/vi phạm invariant; cleanup test DB kể cả khi fail | P0 | Yes |
 
+### Sprint 2 Planned Cases — PENDING / NOT RUN
+
+Các case dưới đây là kế hoạch cho phiên bản Sprint 2 thực tế. Chưa có kết quả execution hoặc screenshot Sprint 2.
+
+| Test ID | Planned case | Steps / expected assertion | Status |
+|---|---|---|---|
+| T08 | Weak password API contract | POST `/api/v1/users` với mật khẩu yếu; assert HTTP `400`, `error.code === "VALIDATION_ERROR"`, và có ít nhất một `error.details[].issue === "WEAK_PASSWORD"`. Collection hiện có assertion top-level cũ; ghi TODO cập nhật collection/script ở phase được phép, không sửa trong Phase 1. | PENDING |
+| AUTH-04 | Ba loại lỗi xác thực 401 | So sánh no-token → `UNAUTHENTICATED`, malformed/forged token → `INVALID_TOKEN`, signed expired JWT → `TOKEN_EXPIRED`; kiểm tra đúng status/envelope và không lộ user data. | PENDING |
+| AUTH-08 | `grantType` bắt buộc | Thiếu `grantType` và gửi giá trị khác `password` phải bị validation từ chối; chỉ `grantType=password` được cấp token. | PENDING |
+| ROLE-01 / ROLE-07 | `GET /api/v1/roles` search, sort và validation | Thử `q`, `sort` hợp lệ, sort mặc định `name`, tham số sai/thiếu định dạng/lặp và pagination biên; query sai mong đợi 400 `INVALID_QUERY_PARAMETER`. **TODO / Finding:** source snapshot hiện có trên QA branch chỉ parse pagination và sort cố định theo `isSystem/code`; xác minh hỗ trợ `q`, sort theo `name` và error contract trên SHA backend cuối trước khi chạy. | PENDING |
+| T23 | Concurrency — BR-04 Last Super Admin và race F1/F3 | Với 1 active Super Admin, thử các thao tác làm mất quyền cuối và xác nhận invariant được bảo vệ. Với 2 active Super Admin, chạy đồng thời các thao tác lock/delete/unassign; nhiều nhất một thao tác có thể làm giảm số admin và sau cùng vẫn còn ít nhất một active Super Admin. Chạy đồng thời assign role và delete cùng role; xác nhận kết quả được kiểm soát, không có user tham chiếu role đã xóa hoặc state mồ côi. Ghi status, error code, state trước/sau và cleanup. | PENDING |
+| T24 | Frontend — F5 stale 401, F4 focus trap, N1 `users:update` | Phát sinh stale 401 trong session và xác nhận guard xử lý session/điều hướng nhất quán, không lặp request hoặc báo thành công giả. Mở modal, dùng Tab/Shift+Tab để xác nhận focus không thoát nền, đóng modal và xác nhận focus trở về opener. Dùng actor có/không có `users:update` với tài khoản Super Admin N1; đối chiếu action UI/API và state, đồng thời xác nhận thao tác không thể vi phạm BR-04. | PENDING |
+
+### TODO / Findings giữ lại cho Phase 2
+
+- API contract T08 đã xác định ở trên; Postman collection và test scripts không được sửa trong Phase 1. Cập nhật assertion rồi chạy lại chỉ ở phase được phép.
+- Trên source snapshot QA hiện có, login chưa validate `grantType`; middleware trả `UNAUTHORIZED` cho các trường hợp thiếu/sai/hết hạn token; `GET /roles` chưa xử lý `q`/`sort`. Đây là finding tĩnh của snapshot, không phải kết luận về SHA cuối từ AI-1. Đối chiếu source/runtime khi nhận final SHA.
+- T23/T24 và mọi hạng mục F1/F3/F4/F5/N1 chỉ chuyển khỏi `PENDING` khi chạy trên commit cuối có SHA ghi nhận và evidence thực tế.
+
 ## Test case hiện đã có trong `backend/test/api.test.js`
 
 Danh sách dưới đây lấy theo tên/ý định các `test(...)` trong source. Đây là coverage được khai báo, không phải xác nhận đã chạy pass.
@@ -201,11 +225,11 @@ Các test trong bảng kế hoạch chưa được liệt kê trong suite trên,
 
 | Phạm vi | Coverage gap cần đóng sau commit mới |
 |---|---|
-| Backend | stale holder concurrency; POST User vs DELETE Role; rerun backend regression |
-| Frontend | focus restoration; stale 401 logout; frontend regression |
-| Integration | backend/frontend pair verification; integration rerun |
+| Backend | stale holder concurrency; BR-04 Last Super Admin; POST User vs DELETE Role F1/F3; login `grantType`; ba mã 401; roles `q`/`sort`/validation; rerun backend regression |
+| Frontend | focus trap/restoration F4; stale 401 session guard F5; N1 với `users:update`; frontend regression |
+| Integration | T08 error contract; backend/frontend pair verification theo final SHA; integration rerun |
 
-Các gap trên vẫn **PENDING NEW COMMITS FROM AI-1 / AI-2**; chưa được xác minh hoặc đánh dấu PASS.
+Các gap trên vẫn **PENDING**; chưa được xác minh hoặc đánh dấu PASS.
 
 ## Chiến lược automation đề xuất
 

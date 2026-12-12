@@ -87,7 +87,7 @@ Các assertion dưới đây được phân loại từ script của từng requ
 | Permissions | Filter permissions by resource | Status code (200) |
 | Permissions | Sort permissions by code descending | Status code (200) |
 | Negative tests | 400 — Invalid query (q has 1 character) | Status code (400); Response field (`json.error.code`); Business error (`INVALID_QUERY_PARAMETER`) |
-| Negative tests | 400 — Weak password | Status code (400); Response field (`json.error.code`); Business error (`WEAK_PASSWORD`) |
+| Negative tests | 400 — Weak password (T08) | Existing script checks status 400 and top-level `json.error.code = WEAK_PASSWORD`; this does not match the expected contract below. |
 | Negative tests | 400 — Field not allowed on PATCH user | Status code (400); Response field (`json.error.code`); Business error (`FIELD_NOT_ALLOWED`) |
 | Negative tests | 401 — /me without token | Status code (401) |
 | Negative tests | 401 — Invalid token | Status code (401) |
@@ -106,9 +106,11 @@ Các assertion dưới đây được phân loại từ script của từng requ
 
 **Assertion types not present:** không thấy assertion `Header`, `Schema`, response envelope đầy đủ, `data/meta`, `Location`, hoặc nội dung body 204.
 
-## Assertion/source mismatch cần lưu ý
+## T08 — Expected contract and collection finding
 
-Request “400 — Weak password” mong đợi **top-level** `error.code = WEAK_PASSWORD`. Trong `backend/routes/users.js`, password yếu được đưa vào validation details với issue `WEAK_PASSWORD`, sau đó ném `validationError`; `backend/utils/http.js` tạo top-level code `VALIDATION_ERROR`. Vì vậy assertion hiện tại không khớp contract source: `WEAK_PASSWORD` là issue trong `details`, không phải code response top-level. Đây là kết luận đọc source, chưa chạy request.
+Expected assertion for weak password is HTTP `400`, `error.code === "VALIDATION_ERROR"`, and at least one `error.details[].issue === "WEAK_PASSWORD"`. In the source snapshot reviewed, a weak password is added as a validation detail and the validation helper supplies top-level `VALIDATION_ERROR`; this is a static source finding, not a runtime result.
+
+The current collection script still checks top-level `WEAK_PASSWORD`. **TODO / Finding:** update the collection assertion and any related test script in a later authorized phase, then execute T08 against the final backend SHA. Neither collection nor test script was edited in this documentation update.
 
 # 5. Coverage Gaps
 
@@ -162,7 +164,7 @@ Không in giá trị credential/email nào.
 | HTTP status | Collection có status assertion cho các request; source route khai báo success/error paths tương ứng. Runtime behavior **NOT VERIFIED** |
 | 204 response body | Source `sendNoContent` gọi `res.status(204).end()`; collection chỉ assert status, không assert body rỗng. **NOT VERIFIED** |
 | Location header | Source `sendCreated` đặt Location cho create user/role; collection không assert header. **NOT VERIFIED** |
-| Weak password error code | Assertion collection kỳ vọng top-level `WEAK_PASSWORD`; source đẩy `WEAK_PASSWORD` vào validation details và top-level code là `VALIDATION_ERROR`. Cần xác minh runtime; chưa chạy. |
+| T08 weak password error contract | Expected: HTTP 400, top-level `VALIDATION_ERROR`, and `details[].issue = WEAK_PASSWORD`; current collection assertion still expects top-level `WEAK_PASSWORD`. Static finding only; runtime **NOT RUN**. Collection/script update is a later-phase TODO. |
 
 # 8. Recommendations
 
@@ -172,7 +174,7 @@ Không in giá trị credential/email nào.
 - Thêm negative request cho login validation (email/password thiếu/sai format), locked/deleted user, expired/forged JWT và Bearer sai scheme.
 - Thêm negative request cho duplicate email, invalid user status/phone/body/IDs, role code/name boundary, role PATCH field không cho phép, permission code không tồn tại và query boundary của permissions.
 - Bổ sung concurrency request/flow cho stale mutex holder, hai last-admin thao tác đồng thời, optimistic concurrency khi thay permission, và POST User cạnh tranh DELETE Role.
-- Sửa assertion weak password để kiểm tra top-level `VALIDATION_ERROR` cùng `details[].issue = WEAK_PASSWORD`, sau khi xác nhận contract mong muốn.
+- TODO for a later authorized phase: sửa assertion T08 để kiểm tra HTTP 400, top-level `VALIDATION_ERROR` và `details[].issue = WEAK_PASSWORD`; sau đó chạy lại trên final backend SHA. Không thực hiện thay đổi collection/script trong Phase 1.
 - Thêm assertion cho `Location` trên create user/role, body rỗng trên 204, success list `data/meta`, error `message/details`, response field bắt buộc và không lộ `_id`/`__v`/`passwordHash`.
 - Thêm hậu kiểm state DB/API cho mutation thành công và xác nhận không có side effect ở request bị từ chối.
 - Giữ token/password/secret trong Postman Environment cục bộ; thay email literal bằng fixture test giả, không commit credential.
