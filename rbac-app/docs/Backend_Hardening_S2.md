@@ -3,39 +3,44 @@
 Baseline: `c3fbda77c0e82cf1bef46b17f8105f06cfb47ecf`. Tài liệu này giải thích **invariant** và **lý do chọn giải pháp**
 cho phần khóa super-admin (H-1/M-1) và đồng bộ xóa/gán Role (M-3).
 
-## 1. Khóa super-admin (`utils/rbac.js`)
+## 1. Bảo vệ super-admin cuối cùng (`utils/rbac.js`)
 
-**Invariant cần giữ (BR-04):** luôn tồn tại ít nhất một user `active` mang role `super-admin`.
+**Invariant (BR-04):** luôn tồn tại ít nhất một user `active` mang role `super-admin`.
+Áp dụng cho mọi mutation làm giảm số này: khóa user, xóa user, gỡ role `super-admin`.
 
-**Ràng buộc:** không dùng transaction (chưa xác minh được môi trường; MongoDB standalone không hỗ trợ). Khi đó không có thao tác
-nguyên tử "kiểm tra nhiều document rồi sửa một document", nên không thể đạt loại trừ tuyệt đối với tiến trình bị treo.
-Thiết kế gồm bốn lớp, mỗi lớp chỉ dựa trên thao tác nguyên tử trên **một** document `locks/super-admin-guard`:
+> **Đính chính (F1).** Bản `7f9e8b3` dùng lease + owner + "xác minh sau ghi chỉ khi đã mất khóa" và được mô tả là có
+> chứng minh đúng. Chứng minh đó **sai**: chỉ bên đã mất khóa mới đếm lại, nên interleaving
+> *A(stale) kiểm tra+treo → B lấy khóa và kiểm tra → A ghi và đếm (thấy B còn active) → B (đang giữ khóa) ghi và không đếm*
+> kết thúc với **0** super-admin (đã tái hiện bằng cả test cùng process lẫn hai process độc lập). Test cũ chỉ phủ trường hợp
+> stale ghi cuối nên không phát hiện. Owner chỉ được kiểm tra ở `assertHeld`/release chứ không ở lệnh ghi vào `users`.
 
-| Lớp | Cơ chế | Xử lý |
-|---|---|---|
-| Lease theo giờ DB | `findOneAndUpdate` upsert + pipeline `$$NOW` (một thao tác nguyên tử, so `owner` trả về) | M-1 (lệch đồng hồ), stale lock được thu hồi ngay trong lúc lấy khóa, process chết |
-| Heartbeat | gia hạn mỗi TTL/3 với điều kiện `owner` | critical section dài hơn TTL không bị mất khóa |
-| Fencing bằng `owner` (UUID mỗi lần lấy khóa) | `assertHeld()` = gia hạn + kiểm tra nguyên tử ngay trước lệnh ghi | không ghi khi đã mất khóa; release chỉ xóa khóa của chính mình |
-| Xác minh sau ghi + bù trừ | `isHeld()` sau khi ghi; nếu mất khóa thì đếm lại super-admin active, còn 0 thì hoàn tác và trả `409 LAST_SUPER_ADMIN` | treo > TTL ngay giữa `assertHeld` và ghi (không lớp nào ngăn được) |
+### Chế độ `transaction` (bắt buộc cho production; cần replica set/Atlas)
 
-Vì sao `owner` là fencing token đủ dùng: `owner` chỉ đổi khi bên khác lấy khóa và không bao giờ quay lại giá trị cũ, nên
-"owner vẫn là tôi" nghĩa là không ai khác từng giữ khóa kể từ lúc tôi lấy. Không cần token đơn điệu vì ta so sánh bằng
-với giá trị hiện tại trên cùng một document, không so sánh thứ tự giữa các document.
+Một transaction (snapshot, majority) gồm: (a) `$inc` vào document guard **chung** `locks/super-admin-guard:txn`,
+(b) kiểm tra còn super-admin khác active, (c) ghi thay đổi. Kiểm tra và ghi là một đơn vị nguyên tử.
 
-**Chứng minh bù trừ.** Hai thao tác chồng lấn A, B đều "ghi rồi đếm". Nếu kết quả cuối là 0 super-admin thì bên đếm sau cùng
-thấy cả hai lệnh ghi. Mọi bên đã mất khóa đều đếm (bên không mất khóa không chồng lấn với ai), nên ít nhất một bên hoàn tác.
+- **Tại sao phải có bước (a):** snapshot isolation không chống được *write-skew*. A đọc thấy B active rồi khóa A; B đọc thấy A
+  active rồi khóa B; hai tập ghi rời nhau nên cả hai commit và còn 0. Nếu mọi transaction đều ghi cùng một document guard thì
+  hai transaction chồng lấn luôn xung đột ghi; DB hủy một bên (`TransientTransactionError`), bên đó chạy lại từ đầu, đọc lại
+  trạng thái đã commit và bị từ chối bằng `409 LAST_SUPER_ADMIN`.
+- **Không phụ thuộc** TTL, đồng hồ, heartbeat hay việc process bị treo/chết: lệnh ghi muộn của một transaction bị hủy/quá hạn bị DB
+  từ chối. Callback chạy lâu chỉ làm các bên khác phải chờ (retry có backoff, tối đa 8s rồi `503 SERVICE_BUSY`).
+- Retry dùng vòng lặp riêng (backoff + giới hạn thời gian), commit không rõ kết quả được commit lại (idempotent).
 
-**Giới hạn còn lại (không loại bỏ được nếu thiếu transaction):**
-- Giữa lệnh ghi của bên bị treo và lúc hoàn tác, số super-admin active có thể bằng 0 trong một khoảng ngắn.
-- Nếu process chết đúng trong khoảng đó (cùng điều kiện treo > TTL) thì không có ai hoàn tác.
-- Hướng dài hạn: chuyển sang transaction **sau khi** xác minh deployment là replica set (Atlas luôn là replica set).
+### Chế độ `lock` (chỉ dev/test trên standalone; production từ chối khởi động)
 
-**Yêu cầu:** MongoDB >= 4.2 (`$$NOW` trong update pipeline); đọc/ghi qua primary (không đặt `readPreference=secondary*`).
-Khóa định dạng cũ (`{_id, owner, expiresAt}`) tương thích: khóa hết hạn được thu hồi bình thường.
+Không có transaction thì **không thể** ghi nguyên tử kèm kiểm tra nhiều document. Chế độ này dùng lease (giờ DB `$$NOW`,
+heartbeat, owner) để giảm chồng lấn, và sau khi ghi **mọi** bên giảm super-admin đều đếm lại, còn 0 thì hoàn tác phần của mình.
+Nếu hai thao tác cùng ghi xong mà còn 0, bên đếm sau cùng thấy cả hai lệnh ghi nên hoàn tác. **Giới hạn còn lại:** process chết
+giữa lệnh ghi và bước hoàn tác để lại 0 super-admin; có khoảng ngắn số này tạm bằng 0. Vì vậy không dùng cho production.
 
-Các mutation làm giảm số super-admin đều dùng `guardedSuperAdminMutation`: khóa user (PATCH `status=locked`),
-xóa user (DELETE), gỡ role `super-admin` (DELETE `/users/:id/roles/:roleId`). Mọi truy vấn trong critical section có `maxTimeMS`.
-Shutdown chờ (`drainLocks`) các critical section đang chạy thay vì bỏ lại lệnh ghi dở.
+### Chọn chế độ và kiểm tra deployment
+
+- `SUPER_ADMIN_GUARD_MODE` = `auto` (mặc định, tự phát hiện `hello.setName`/mongos) | `transaction` | `lock`.
+- `npm run check:db` in topology, phiên bản, và thử một transaction chỉ-đọc (không ghi dữ liệu, không in credential).
+- Production + standalone: server không khởi động, trừ khi đặt `ALLOW_NON_TRANSACTIONAL_SUPER_ADMIN_GUARD=true`.
+- **Chưa xác minh được** deployment thực tế có transaction hay không (chỉ suy ra từ việc `.env.example` cũ dùng URI `mongodb+srv`,
+  tức Atlas, luôn là replica set). Chủ dự án chạy `npm run check:db` trên môi trường thật để xác nhận.
 
 ## 2. Đồng bộ xóa Role với gán Role (M-3)
 

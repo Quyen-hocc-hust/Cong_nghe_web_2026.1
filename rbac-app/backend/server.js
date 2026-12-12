@@ -14,7 +14,7 @@ const usersRoutes = require('./routes/users');
 const rolesRoutes = require('./routes/roles');
 const permissionsRoutes = require('./routes/permissions');
 const { errorHandler, notFoundHandler, sendOk, sendError } = require('./utils/http');
-const { drainLocks } = require('./utils/rbac');
+const { drainLocks, initGuard } = require('./utils/rbac');
 
 const REQUIRED_ENV = ['MONGODB_URI', 'JWT_SECRET', 'ACCESS_TOKEN_TTL'];
 
@@ -81,6 +81,7 @@ async function start() {
   // Chỉ nhận request sau khi DB đã kết nối thành công.
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
   console.log('[DB] Kết nối MongoDB thành công.');
+  await initGuard(); // production: bắt buộc có transaction (replica set/Atlas), nếu không thì từ chối chạy
 
   const app = createApp();
   const port = Number(process.env.PORT) || 3001;

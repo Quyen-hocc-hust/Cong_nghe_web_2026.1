@@ -105,45 +105,32 @@ function assertNoEscalation(actorPermissions, needed) {
 
 // ---------- Bảo vệ super-admin hoạt động cuối cùng ----------
 //
-// MỤC TIÊU (BR-04): luôn còn >= 1 user `active` mang role `super-admin`.
+// INVARIANT (BR-04): luôn tồn tại >= 1 user `active` mang role `super-admin`.
 //
-// RÀNG BUỘC MÔI TRƯỜNG: không dùng transaction (MongoDB standalone không hỗ trợ; chưa
-// xác minh được môi trường deploy). Vì vậy KHÔNG có cách nào ghi nguyên tử "kiểm tra
-// nhiều document rồi sửa một document". Thiết kế dưới đây gồm 4 lớp, mỗi lớp chỉ dựa
-// trên thao tác nguyên tử TRÊN MỘT document (`locks/super-admin-guard`):
+// Mọi mutation làm GIẢM số super-admin active (khóa user, xóa user, gỡ role super-admin) đi qua
+// `guardedSuperAdminMutation`, có hai chế độ (SUPER_ADMIN_GUARD_MODE = auto | transaction | lock):
 //
-//  1. LEASE theo GIỜ DB. Lấy khóa bằng một `findOneAndUpdate` upsert với pipeline `$$NOW`:
-//     "nếu chưa có hoặc expiresAt <= $$NOW thì owner = tôi, expiresAt = $$NOW + TTL".
-//     Một thao tác nguyên tử duy nhất nên đúng một bên thắng (so `owner` trả về). Không dùng đồng hồ của app => lệch đồng hồ giữa các process
-//     không làm khóa hết hạn sớm (M-1). Khóa hết hạn được thu hồi ngay bởi chính thao
-//     tác lấy khóa (không có bước "xóa rồi insert" tách rời).
-//  2. HEARTBEAT: trong lúc giữ khóa, gia hạn mỗi TTL/3 bằng `updateOne({_id, owner})`.
-//     Critical section chạy lâu (DB chậm) không bị mất khóa chỉ vì quá TTL.
-//  3. FENCING bằng owner (UUID duy nhất mỗi lần lấy khóa, đóng vai trò fencing token):
-//     owner chỉ bị đổi khi có bên khác lấy khóa và không bao giờ quay lại giá trị cũ.
-//     => "owner của document khóa vẫn là tôi" nghĩa là KHÔNG có ai khác từng giữ khóa
-//     kể từ lúc tôi lấy. `assertHeld()` (gia hạn + kiểm tra nguyên tử) chạy ngay TRƯỚC
-//     lệnh ghi để không ghi khi đã mất khóa.
-//  4. XÁC MINH SAU GHI + BÙ TRỪ: một tiến trình có thể bị treo (GC, mạng, failover)
-//     NGAY SAU `assertHeld()` lâu hơn TTL rồi mới ghi. Không lớp nào ở trên chặn được
-//     việc ghi đó (không có fencing xuyên document). Do đó sau khi ghi ta kiểm tra lại
-//     `isHeld()`: nếu còn là owner thì chắc chắn không có chồng lấn; nếu đã mất khóa thì
-//     đếm lại super-admin active và HOÀN TÁC thao tác của chính mình nếu còn 0.
-//     Chứng minh: hai thao tác chồng lấn A, B đều "ghi rồi đếm"; nếu kết quả cuối là 0 thì
-//     bên đếm sau cùng thấy cả hai lệnh ghi => bên đó (và vì nó là bên bị mất khóa, nó
-//     luôn đếm) hoàn tác. Bên không mất khóa không cần đếm vì mọi bên mất khóa đều đếm.
+// 1) `transaction` (BẮT BUỘC cho production; cần replica set/Atlas — tự chọn khi `auto` phát hiện được).
+//    Một transaction (snapshot) gồm: (a) ghi vào document guard CHUNG `locks/super-admin-guard:txn`
+//    ($inc version), (b) đếm super-admin khác còn active, (c) ghi thay đổi. Bước (a) là chìa khóa:
+//    snapshot isolation KHÔNG chống được write-skew (A đọc thấy B active rồi khóa A; B đọc thấy A
+//    active rồi khóa B; hai tập ghi rời nhau nên cả hai commit => 0 super-admin). Vì mọi transaction
+//    đều ghi cùng một document guard, hai transaction chồng lấn luôn xung đột ghi: DB hủy một bên
+//    (TransientTransactionError), bên đó chạy lại từ đầu, đọc lại trạng thái đã commit và bị từ chối.
+//    => kiểm tra số lượng và ghi thay đổi là MỘT đơn vị nguyên tử, tuần tự hóa (serializable) ở phía DB.
+//    Không phụ thuộc đồng hồ, TTL, hay việc process có bị treo/chết: process treo giữ transaction mở sẽ bị
+//    hủy khi quá hạn (transactionLifetimeLimitSeconds) và lệnh ghi muộn của nó bị DB từ chối.
 //
-// INVARIANT được đảm bảo: (a) mọi lệnh ghi làm giảm số super-admin diễn ra khi người ghi
-// đang là owner (khi không có treo > TTL giữa assertHeld và ghi) => các critical section
-// loại trừ nhau; (b) nếu có treo > TTL gây chồng lấn, hậu quả được phát hiện NGAY SAU
-// lệnh ghi và hoàn tác trước khi trả lời client.
+// 2) `lock` (CHỈ cho dev/test trên MongoDB standalone; production bị chặn khi khởi động, xem initGuard).
+//    Không có transaction nên KHÔNG thể ghi nguyên tử kèm kiểm tra nhiều document. Dùng lease (giờ DB,
+//    heartbeat, owner) để giảm chồng lấn, và sau khi ghi MỌI bên giảm super-admin đều đếm lại, nếu còn 0
+//    thì hoàn tác phần của mình. Lập luận: nếu hai thao tác ghi xong mà kết quả là 0, thì bên đếm SAU
+//    CÙNG thấy cả hai lệnh ghi (mỗi bên đếm sau khi ghi của chính nó) nên bên đó hoàn tác. LƯU Ý: bản
+//    trước chỉ cho bên ĐÃ MẤT KHÓA đếm; bên đang giữ khóa bỏ qua nên interleaving
+//    "A(stale) ghi+đếm xong -> B(giữ khóa) ghi" làm số này về 0 (finding F1). Chế độ này vẫn KHÔNG chống
+//    được process chết giữa lệnh ghi và bước hoàn tác, nên không được dùng cho production.
 //
-// GIỚI HẠN (không thể loại bỏ nếu thiếu transaction): giữa lúc ghi của bên bị treo và lúc
-// hoàn tác có một khoảng ngắn số super-admin active có thể bằng 0; nếu process chết đúng
-// trong khoảng đó thì không hoàn tác được. Hướng dài hạn: chuyển sang transaction khi đã
-// xác minh deployment là replica set (Atlas luôn là replica set).
-//
-// YÊU CẦU: MongoDB >= 4.2 (`$$NOW` trong update pipeline), đọc/ghi qua primary.
+// YÊU CẦU: MongoDB >= 4.2; chế độ transaction cần replica set (Atlas luôn là replica set), đọc/ghi primary.
 const EPOCH = new Date(0);
 const LOCK_ID = 'super-admin-guard';
 const LOCK_TTL_MS = 10000;
@@ -267,15 +254,15 @@ async function drainLocks(timeoutMs = 8000) {
   await Promise.race([Promise.allSettled([...activeSections]), sleep(timeoutMs)]);
 }
 
-const superRoleId = async () => {
-  const role = await Role.findOne({ code: 'super-admin' }).select('_id').maxTimeMS(GUARDED_OP_MAX_MS).lean();
+const superRoleId = async (session) => {
+  const role = await Role.findOne({ code: 'super-admin' }).select('_id').session(session || null).maxTimeMS(GUARDED_OP_MAX_MS).lean();
   return role ? role._id : null;
 };
 
-const countActiveSuperAdmins = async () => {
-  const id = await superRoleId();
+const countActiveSuperAdmins = async (session) => {
+  const id = await superRoleId(session);
   if (!id) return 0;
-  return User.countDocuments({ status: 'active', roles: id }).maxTimeMS(GUARDED_OP_MAX_MS);
+  return User.countDocuments({ status: 'active', roles: id }).session(session || null).maxTimeMS(GUARDED_OP_MAX_MS);
 };
 
 /**
@@ -284,28 +271,138 @@ const countActiveSuperAdmins = async () => {
  * người cuối. Trả về true nếu `userId` hiện là super-admin active (tức thao tác sắp tới làm
  * GIẢM số super-admin), false nếu không.
  */
-async function assertNotLastSuperAdmin(userId) {
-  const roleId = await superRoleId();
+async function assertNotLastSuperAdmin(userId, session) {
+  const roleId = await superRoleId(session);
   if (!roleId) return false;
-  const isActiveSuper = await User.exists({ _id: userId, status: 'active', roles: roleId }).maxTimeMS(GUARDED_OP_MAX_MS);
+  const isActiveSuper = await User.exists({ _id: userId, status: 'active', roles: roleId }).session(session || null).maxTimeMS(GUARDED_OP_MAX_MS);
   if (!isActiveSuper) return false;
-  const others = await User.countDocuments({ _id: { $ne: userId }, status: 'active', roles: roleId }).maxTimeMS(GUARDED_OP_MAX_MS);
+  const others = await User.countDocuments({ _id: { $ne: userId }, status: 'active', roles: roleId }).session(session || null).maxTimeMS(GUARDED_OP_MAX_MS);
   if (others === 0) {
     throw conflict('LAST_SUPER_ADMIN', 'Không thể thực hiện: đây là super-admin hoạt động cuối cùng của hệ thống.');
   }
   return true;
 }
 
+const lastSuperAdminError = () =>
+  conflict('LAST_SUPER_ADMIN', 'Không thể thực hiện: đây là super-admin hoạt động cuối cùng của hệ thống.');
+
+// ----- Phát hiện chế độ -----
+let transactionSupport = null;
+async function detectTransactionSupport() {
+  if (transactionSupport === null) {
+    const admin = mongoose.connection.db.admin();
+    let hello;
+    try { hello = await admin.command({ hello: 1 }); } catch (_) { hello = await admin.command({ isMaster: 1 }); }
+    // Transaction cần replica set (có setName) hoặc mongos; standalone thì không.
+    transactionSupport = !!(hello.setName || hello.msg === 'isdbgrid');
+  }
+  return transactionSupport;
+}
+
+/** 'transaction' | 'lock'. Đọc SUPER_ADMIN_GUARD_MODE mỗi lần gọi (cho phép test ép chế độ). */
+async function resolveGuardMode() {
+  const forced = process.env.SUPER_ADMIN_GUARD_MODE;
+  if (forced === 'lock') return 'lock';
+  const supported = await detectTransactionSupport();
+  if (forced === 'transaction') {
+    if (!supported) throw new Error('SUPER_ADMIN_GUARD_MODE=transaction nhưng MongoDB không hỗ trợ transaction (cần replica set).');
+    return 'transaction';
+  }
+  return supported ? 'transaction' : 'lock';
+}
+
 /**
- * Khuôn mẫu cho mọi mutation có thể giảm số super-admin active.
- *   write()      : lệnh ghi duy nhất (nên là một updateOne), dùng .maxTimeMS(GUARDED_OP_MAX_MS).
- *   compensate() : hoàn tác đúng thay đổi của write() (chỉ chạy khi phát hiện vi phạm).
- * Trả về kết quả của write().
+ * Gọi khi khởi động (sau khi kết nối DB). Production bắt buộc có transaction: nếu không, từ chối chạy
+ * (trừ khi chủ dự án chủ động chấp nhận rủi ro bằng ALLOW_NON_TRANSACTIONAL_SUPER_ADMIN_GUARD=true).
  */
-async function guardedSuperAdminMutation(userId, { write, compensate }, opts) {
+async function initGuard() {
+  const mode = await resolveGuardMode();
+  if (mode === 'transaction') {
+    await ensureTxnGuardDoc();
+    console.log('[GUARD] Bảo vệ super-admin cuối cùng: TRANSACTION (nguyên tử).');
+    return mode;
+  }
+  const accepted = process.env.ALLOW_NON_TRANSACTIONAL_SUPER_ADMIN_GUARD === 'true';
+  if (process.env.NODE_ENV === 'production' && !accepted) {
+    throw new Error('MongoDB không hỗ trợ transaction (standalone). Production cần replica set/Atlas để bảo đảm BR-04; '
+      + 'chỉ khi chấp nhận rủi ro mới đặt ALLOW_NON_TRANSACTIONAL_SUPER_ADMIN_GUARD=true.');
+  }
+  console.warn('[GUARD] CẢNH BÁO: chế độ LOCK (không có transaction) — chỉ dùng cho dev/test, KHÔNG bảo đảm BR-04 khi process chết giữa chừng.');
+  return mode;
+}
+
+// ----- Chế độ transaction -----
+const TXN_GUARD_ID = 'super-admin-guard:txn';
+const TXN_MAX_MS = 8000;
+let txnGuardReady = null;
+function ensureTxnGuardDoc() {
+  if (!txnGuardReady) {
+    txnGuardReady = locks().updateOne({ _id: TXN_GUARD_ID }, { $setOnInsert: { version: 0 } }, { upsert: true })
+      .catch((err) => { if (err && err.code === 11000) return; txnGuardReady = null; throw err; });
+  }
+  return txnGuardReady;
+}
+const hasLabel = (err, label) => !!err && (typeof err.hasErrorLabel === 'function'
+  ? err.hasErrorLabel(label)
+  : Array.isArray(err.errorLabels) && err.errorLabels.includes(label));
+
+async function commitWithRetry(session, deadline) {
+  for (;;) {
+    try {
+      await session.commitTransaction();
+      return;
+    } catch (err) {
+      // Kết quả commit không rõ: commit lại là an toàn (idempotent).
+      if (hasLabel(err, 'UnknownTransactionCommitResult') && Date.now() < deadline) continue;
+      throw err;
+    }
+  }
+}
+
+/**
+ * Chạy fn(session) trong một transaction snapshot/majority, tự chạy lại khi bị DB hủy do xung đột
+ * (TransientTransactionError), có backoff và giới hạn thời gian. fn phải idempotent (chạy lại từ đầu).
+ */
+async function runTransaction(fn) {
+  await ensureTxnGuardDoc();
+  const deadline = Date.now() + TXN_MAX_MS;
+  for (let attempt = 0; ; attempt += 1) {
+    const session = await mongoose.startSession();
+    try {
+      session.startTransaction({ readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+      const result = await fn(session);
+      await commitWithRetry(session, deadline);
+      return result;
+    } catch (err) {
+      try { if (session.inTransaction()) await session.abortTransaction(); } catch (_) { /* đã bị DB hủy */ }
+      if (hasLabel(err, 'TransientTransactionError')) {
+        if (Date.now() >= deadline) throw new AppError(503, 'SERVICE_BUSY', 'Hệ thống đang bận, vui lòng thử lại sau.');
+        const cap = Math.min(100, 5 * 2 ** Math.min(attempt, 4));
+        await sleep(cap / 2 + Math.random() * (cap / 2));
+        continue; // chạy lại toàn bộ transaction với snapshot mới
+      }
+      throw err;
+    } finally {
+      await session.endSession();
+    }
+  }
+}
+
+async function guardedViaTransaction(userId, { write }) {
+  return runTransaction(async (session) => {
+    // (a) Ép xung đột ghi giữa MỌI transaction bảo vệ super-admin (chống write-skew).
+    await locks().updateOne({ _id: TXN_GUARD_ID }, { $inc: { version: 1 } }, { session });
+    // (b) Kiểm tra số super-admin còn lại và (c) ghi, cùng một snapshot, cùng một commit.
+    await assertNotLastSuperAdmin(userId, session);
+    return write(session);
+  });
+}
+
+// ----- Chế độ lock (dev/test, standalone) -----
+async function guardedViaLock(userId, { write, compensate }, opts) {
   return withSuperAdminLock(async (lock) => {
     const reduces = await assertNotLastSuperAdmin(userId);
-    await lock.assertHeld(); // fencing: không ghi nếu đã mất khóa
+    await lock.assertHeld(); // không ghi nếu đã mất khóa (giảm xác suất, KHÔNG phải bảo đảm: kiểm tra và ghi không cùng nguyên tử)
 
     let result;
     let failure = null;
@@ -315,18 +412,30 @@ async function guardedSuperAdminMutation(userId, { write, compensate }, opts) {
       failure = err; // kết quả ghi không rõ (timeout...) => vẫn phải xác minh bên dưới
     }
 
-    // Xác minh sau ghi: còn là owner => chắc chắn không chồng lấn. Mất khóa (hoặc ghi lỗi
-    // mơ hồ) => đếm lại và hoàn tác nếu vi phạm BR-04.
-    if (reduces && (failure || !(await lock.isHeld()))) {
-      if ((await countActiveSuperAdmins()) < 1) {
-        await compensate();
-        console.error('[SUPER_ADMIN_GUARD] Phát hiện chồng lấn khóa; đã hoàn tác thao tác để giữ BR-04.');
-        throw conflict('LAST_SUPER_ADMIN', 'Không thể thực hiện: đây là super-admin hoạt động cuối cùng của hệ thống.');
-      }
+    // MỌI bên giảm super-admin đều đếm lại sau khi ghi (không chỉ bên mất khóa — xem F1).
+    if (reduces && (await countActiveSuperAdmins()) < 1) {
+      await compensate();
+      console.error('[SUPER_ADMIN_GUARD] Phát hiện vi phạm BR-04 sau khi ghi; đã hoàn tác thao tác.');
+      throw lastSuperAdminError();
     }
     if (failure) throw failure;
     return result;
   }, opts);
+}
+
+/**
+ * Khuôn mẫu cho mọi mutation có thể giảm số super-admin active.
+ *   write(session)  : lệnh ghi duy nhất; PHẢI truyền session vào truy vấn (`.session(session || null)`).
+ *   compensate()    : chỉ dùng ở chế độ lock; hoàn tác đúng thay đổi của write().
+ * Ném 409 LAST_SUPER_ADMIN nếu thao tác sẽ làm còn 0 super-admin active. Trả kết quả của write().
+ */
+async function guardedSuperAdminMutation(userId, ops, opts) {
+  const mode = await resolveGuardMode();
+  if (mode !== 'transaction') return guardedViaLock(userId, ops, opts);
+  const run = guardedViaTransaction(userId, ops);
+  activeSections.add(run); // để shutdown chờ transaction đang chạy (drainLocks)
+  run.then(() => activeSections.delete(run), () => activeSections.delete(run));
+  return run;
 }
 
 // ---------- Đồng bộ xóa Role với gán Role (không dùng khóa toàn cục) ----------
@@ -473,6 +582,7 @@ module.exports = {
   withSuperAdminLock,
   assertNotLastSuperAdmin,
   guardedSuperAdminMutation,
+  initGuard,
   drainLocks,
   GUARDED_OP_MAX_MS,
   beginRoleDeletion,

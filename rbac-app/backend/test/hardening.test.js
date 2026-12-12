@@ -367,53 +367,7 @@ test('Task 1: 40 critical section đồng thời không chồng lấn và không
   assert.equal(counter, 40);
 });
 
-test('Task 1: chồng lấn do treo > TTL giữa assertHeld và ghi bị phát hiện và hoàn tác (BR-04 giữ nguyên)', async () => {
-  await locks().deleteMany({});
-  R['super-admin'] = R['super-admin'] || (await Role.findOne({ code: 'super-admin' }))._id.toString();
-  const x1Id = await createUser('guard-x1@example.com', ['super-admin']);
-  SA_EMAILS.push('guard-x1@example.com');
-  const sa = await User.findOne({ email: '20235410@sis.hust.edu.vn' });
-  const lockStatus = (id) => () => User.updateOne({ _id: id }, { $set: { status: 'locked' } });
-  const restore = (id) => () => User.updateOne({ _id: id, status: 'locked' }, { $set: { status: 'active' } });
-  assert.equal(await activeSuperAdmins(), 2);
-
-  // A khóa sa nhưng bị "treo" 700ms ngay trước lệnh ghi (lease 250ms, tắt heartbeat để mô phỏng treo thật).
-  const a = rbac.guardedSuperAdminMutation(sa._id, {
-    write: async () => { await sleep(700); return lockStatus(sa._id)(); },
-    compensate: restore(sa._id),
-  }, { ttlMs: 250, heartbeatMs: 0, waitMs: 5000 });
-  await sleep(100);
-  // B khóa x1: lấy được khóa khi lease của A hết hạn, thấy cả hai còn active nên được phép.
-  const b = rbac.guardedSuperAdminMutation(x1Id, {
-    write: lockStatus(x1Id),
-    compensate: restore(x1Id),
-  }, { ttlMs: 5000, heartbeatMs: 0, waitMs: 5000 });
-
-  const [ra, rb] = await Promise.allSettled([a, b]);
-  assert.equal(rb.status, 'fulfilled', 'B (không mất khóa) thành công');
-  assert.equal(ra.status, 'rejected');
-  assert.equal(ra.reason.code, 'LAST_SUPER_ADMIN', 'A bị hoàn tác vì sẽ làm còn 0 super-admin');
-  assert.equal(await activeSuperAdmins(), 1, 'luôn còn đúng 1 super-admin active');
-  assert.equal((await User.findById(sa._id)).status, 'active');
-  assert.equal((await User.findById(x1Id)).status, 'locked');
-
-  // Nếu mất khóa nhưng vẫn còn super-admin khác active thì không hoàn tác thừa.
-  await resetSuperAdmins();
-  const yId = await createUser('guard-y@example.com', ['super-admin']);
-  SA_EMAILS.push('guard-y@example.com');
-  const a2 = rbac.guardedSuperAdminMutation(sa._id, {
-    write: async () => { await sleep(700); return lockStatus(sa._id)(); },
-    compensate: restore(sa._id),
-  }, { ttlMs: 250, heartbeatMs: 0, waitMs: 5000 });
-  await sleep(100);
-  const b2 = rbac.guardedSuperAdminMutation(x1Id, { write: lockStatus(x1Id), compensate: restore(x1Id) }, { ttlMs: 5000, heartbeatMs: 0, waitMs: 5000 });
-  const [ra2, rb2] = await Promise.allSettled([a2, b2]);
-  assert.equal(ra2.status, 'fulfilled');
-  assert.equal(rb2.status, 'fulfilled');
-  assert.equal(await activeSuperAdmins(), 1);
-  assert.equal((await User.findById(yId)).status, 'active');
-  await resetSuperAdmins();
-});
+// (Test "chồng lấn do treo > TTL" cũ đã được thay bằng bộ F1 trong test/guard-f1-f3.test.js: nó chỉ phủ nhánh stale-ghi-cuối.)
 
 // ============================================================ Task 1: route-level, nhiều loại mutation
 test('Task 1: khóa/xóa/gỡ role super-admin đồng thời (nhiều user, nhiều vòng) -> luôn còn >= 1 super-admin active', async () => {

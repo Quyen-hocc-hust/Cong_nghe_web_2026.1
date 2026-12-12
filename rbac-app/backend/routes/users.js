@@ -210,16 +210,16 @@ router.patch('/:userId', requirePermission('users:update'), async (req, res) => 
     }
   }
 
-  const write = () => User.updateOne(
+  const write = (session) => User.updateOne(
     { _id: target._id, status: { $ne: 'deleted' } },
     { $set: values },
     { runValidators: true }
-  );
+  ).session(session || null);
 
   // Khóa user có thể làm giảm số super-admin active => qua guardedSuperAdminMutation.
   const result = values.status === 'locked'
     ? await rbac.guardedSuperAdminMutation(target._id, {
-      write: () => write().maxTimeMS(rbac.GUARDED_OP_MAX_MS),
+      write: (session) => write(session).maxTimeMS(rbac.GUARDED_OP_MAX_MS),
       compensate: () => User.updateOne({ _id: target._id, status: 'locked' }, { $set: { status: 'active' } }),
     })
     : await write();
@@ -237,10 +237,10 @@ router.delete('/:userId', requirePermission('users:delete'), async (req, res) =>
     throw forbidden('SELF_ACTION_FORBIDDEN', 'Bạn không thể tự xóa tài khoản của chính mình.');
   }
   const result = await rbac.guardedSuperAdminMutation(target._id, {
-    write: () => User.updateOne(
+    write: (session) => User.updateOne(
       { _id: target._id, status: { $ne: 'deleted' } },
       { $set: { status: 'deleted' } }
-    ).maxTimeMS(rbac.GUARDED_OP_MAX_MS),
+    ).session(session || null).maxTimeMS(rbac.GUARDED_OP_MAX_MS),
     compensate: () => User.updateOne({ _id: target._id, status: 'deleted' }, { $set: { status: 'active' } }),
   });
   if (!result.matchedCount) throw rbac.userNotFound();
@@ -276,13 +276,13 @@ router.delete('/:userId/roles/:roleId', requirePermission('roles:assign'), async
   }
   rbac.assertNoEscalation(req.permissions, role.permissions);
 
-  const pull = () => User.updateOne(
+  const pull = (session) => User.updateOne(
     { _id: user._id, status: { $ne: 'deleted' } },
     { $pull: { roles: role._id } }
-  );
+  ).session(session || null);
   const result = role.code === 'super-admin'
     ? await rbac.guardedSuperAdminMutation(user._id, {
-      write: () => pull().maxTimeMS(rbac.GUARDED_OP_MAX_MS),
+      write: (session) => pull(session).maxTimeMS(rbac.GUARDED_OP_MAX_MS),
       compensate: () => User.updateOne(
         { _id: user._id, status: { $ne: 'deleted' } },
         { $addToSet: { roles: role._id } }
