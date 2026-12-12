@@ -103,6 +103,45 @@ function assertNoEscalation(actorPermissions, needed) {
   }
 }
 
+// ---------- Thứ bậc đặc quyền khi tác động lên user khác (N1) ----------
+//
+// QUY TẮC: chỉ được PATCH / khóa / mở khóa / xóa một user KHÁC nếu quyền hiệu lực của người gọi bao hàm (⊇) quyền
+// hiệu lực của user đó. Đây chính là phép đo của BR-02 ("mọi quyền của nó mình đều có") áp dụng cho đối tượng bị tác
+// động thay vì vai trò được gán: nếu không, user-manager bị cấm gỡ role super-admin (BR-02) nhưng vẫn vô hiệu hóa được
+// chính tài khoản đó bằng cách khóa/đổi email. Tác động lên chính mình do BR-03 xử lý, không áp dụng thứ bậc.
+// Dựa trên QUYỀN (không dựa tên role): role tùy chỉnh có quyền người gọi không có cũng được bảo vệ.
+//
+// Thực thi ở hai lớp: (1) kiểm tra sớm để trả 403 PRIVILEGE_ESCALATION đúng thứ tự (trước 409 LAST_SUPER_ADMIN,
+// trước kiểm tra trùng email, tránh lộ thông tin); (2) điều kiện NGUYÊN TỬ trong chính lệnh ghi
+// (`roles: { $nin: higherRoleIds }`) để target vừa được gán role cao hơn sau lớp (1) vẫn không bị ghi.
+const hierarchyError = () => forbidden(
+  'PRIVILEGE_ESCALATION',
+  'Bạn không thể thao tác trên người dùng có quyền cao hơn quyền của bạn.',
+  [detail('userId', 'TARGET_HAS_HIGHER_PRIVILEGE', 'Người dùng này sở hữu quyền mà bạn không có.')]
+);
+
+/** Id các role chứa ÍT NHẤT MỘT quyền mà người gọi không có. */
+async function higherPrivilegeRoleIds(actorPermissions) {
+  const have = [...new Set(actorPermissions || [])];
+  const roles = await Role.find({ permissions: { $elemMatch: { $nin: have } } }).select('_id').lean();
+  return roles.map((r) => r._id);
+}
+
+/** Ném 403 PRIVILEGE_ESCALATION nếu `target` (user khác) có role vượt quá quyền người gọi. */
+async function assertCanManageUser(actorPermissions, target, higherRoleIds) {
+  const higher = new Set(higherRoleIds.map(String));
+  const blocked = (target.roles || []).filter((r) => higher.has(String(r)));
+  if (!blocked.length) return;
+  const roles = await Role.find({ _id: { $in: blocked } }).select('permissions').lean();
+  assertNoEscalation(actorPermissions, roles.flatMap((r) => r.permissions)); // liệt kê quyền còn thiếu, cùng định dạng BR-02
+  throw hierarchyError();
+}
+
+/** Lệnh ghi có điều kiện thứ bậc không khớp: user đã bị xóa (404) hay vừa được gán role vượt quyền (403)? */
+async function unmatchedWriteError(userId) {
+  return (await User.exists({ _id: userId, status: { $ne: 'deleted' } })) ? hierarchyError() : userNotFound();
+}
+
 // ---------- Bảo vệ super-admin hoạt động cuối cùng ----------
 //
 // INVARIANT (BR-04): luôn tồn tại >= 1 user `active` mang role `super-admin`.
@@ -582,6 +621,9 @@ module.exports = {
   withSuperAdminLock,
   assertNotLastSuperAdmin,
   guardedSuperAdminMutation,
+  higherPrivilegeRoleIds,
+  assertCanManageUser,
+  unmatchedWriteError,
   initGuard,
   drainLocks,
   GUARDED_OP_MAX_MS,

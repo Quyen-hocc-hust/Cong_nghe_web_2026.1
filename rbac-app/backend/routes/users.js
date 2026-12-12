@@ -204,6 +204,9 @@ router.patch('/:userId', requirePermission('users:update'), async (req, res) => 
   if (isSelf && values.status === 'locked') {
     throw forbidden('SELF_ACTION_FORBIDDEN', 'Bạn không thể tự khóa tài khoản của chính mình.');
   }
+  // N1: không tác động lên user có quyền cao hơn mình (đặt TRƯỚC kiểm tra trùng email và LAST_SUPER_ADMIN để không lộ thông tin).
+  const higherRoleIds = isSelf ? [] : await rbac.higherPrivilegeRoleIds(req.permissions);
+  if (!isSelf) await rbac.assertCanManageUser(req.permissions, target, higherRoleIds);
   if (values.email && values.email !== target.email) {
     if (await User.exists({ _id: { $ne: target._id }, email: values.email })) {
       throw conflict('EMAIL_ALREADY_EXISTS', 'Email đã tồn tại.', [detail('email', 'ALREADY_EXISTS', 'Email đã được sử dụng.')]);
@@ -211,7 +214,7 @@ router.patch('/:userId', requirePermission('users:update'), async (req, res) => 
   }
 
   const write = (session) => User.updateOne(
-    { _id: target._id, status: { $ne: 'deleted' } },
+    { _id: target._id, status: { $ne: 'deleted' }, roles: { $nin: higherRoleIds } }, // điều kiện thứ bậc nguyên tử (N1)
     { $set: values },
     { runValidators: true }
   ).session(session || null);
@@ -224,7 +227,7 @@ router.patch('/:userId', requirePermission('users:update'), async (req, res) => 
     })
     : await write();
 
-  if (!result.matchedCount) throw rbac.userNotFound();
+  if (!result.matchedCount) throw await rbac.unmatchedWriteError(target._id);
   const updated = await User.findById(target._id).populate('roles', POPULATE_ROLES);
   if (!updated) throw rbac.userNotFound();
   return sendOk(res, updated.toApiJSON());
@@ -236,14 +239,17 @@ router.delete('/:userId', requirePermission('users:delete'), async (req, res) =>
   if (String(target._id) === String(req.user._id)) {
     throw forbidden('SELF_ACTION_FORBIDDEN', 'Bạn không thể tự xóa tài khoản của chính mình.');
   }
+  // N1: không xóa user có quyền cao hơn mình (kiểm tra sớm + điều kiện nguyên tử trong lệnh ghi).
+  const higherRoleIds = await rbac.higherPrivilegeRoleIds(req.permissions);
+  await rbac.assertCanManageUser(req.permissions, target, higherRoleIds);
   const result = await rbac.guardedSuperAdminMutation(target._id, {
     write: (session) => User.updateOne(
-      { _id: target._id, status: { $ne: 'deleted' } },
+      { _id: target._id, status: { $ne: 'deleted' }, roles: { $nin: higherRoleIds } },
       { $set: { status: 'deleted' } }
     ).session(session || null).maxTimeMS(rbac.GUARDED_OP_MAX_MS),
     compensate: () => User.updateOne({ _id: target._id, status: 'deleted' }, { $set: { status: 'active' } }),
   });
-  if (!result.matchedCount) throw rbac.userNotFound();
+  if (!result.matchedCount) throw await rbac.unmatchedWriteError(target._id);
   return sendNoContent(res);
 });
 
