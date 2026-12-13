@@ -185,6 +185,56 @@
       "key": "qaActorUserCleanupVerified",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "qaLastAdminActorReady",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaLastAdminActorReason",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaLastAdminPreconditionOk",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaLastAdminSkipReason",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaInUseFixtureReady",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaInUseRoleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaInUseUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaInUseRoleCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaInUseUserEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaInUseUserCleanupVerified",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -2022,55 +2072,6 @@
           ]
         },
         {
-          "name": "409 — Last super-admin protection (lock)",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users/{{lastSuperAdminUserId}}",
-            "description": "CHỈ CHẠY TRÊN DATABASE TEST cô lập, với lastSuperAdminUserId là super-admin active cuối cùng. Nếu guard lỗi, request có thể khóa tài khoản.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"locked\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{managerToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
-                  "pm.test('Error code: LAST_SUPER_ADMIN', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('LAST_SUPER_ADMIN');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "QA setup — prepare existing QA actor for last-admin unassign",
           "request": {
             "method": "PUT",
@@ -2159,6 +2160,213 @@
           ]
         },
         {
+          "name": "QA precondition — last-admin actor is ready and distinct from target",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaActorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/me"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('qaLastAdminActorReady', 'false');",
+                  "pm.collectionVariables.set('qaLastAdminActorReason', 'not evaluated');",
+                  "pm.collectionVariables.set('qaLastAdminPreconditionOk', 'false');",
+                  "pm.collectionVariables.set('qaLastAdminSkipReason', 'not evaluated');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let me = {};",
+                  "try { me = pm.response.json(); } catch (error) {}",
+                  "const required = [\"users:read\",\"users:create\",\"users:update\",\"users:delete\",\"roles:read\",\"roles:create\",\"roles:update\",\"roles:delete\",\"roles:assign\",\"permissions:read\"].sort();",
+                  "const perms = Array.isArray(me.permissions) ? me.permissions.slice().sort() : [];",
+                  "const targetId = pm.environment.get('lastSuperAdminUserId');",
+                  "const roleCodes = Array.isArray(me.roles) ? me.roles.map(function (role) { return role.code; }) : [];",
+                  "let reason = '';",
+                  "if (pm.response.code !== 200) reason = 'actor /me returned HTTP ' + pm.response.code;",
+                  "else if (!me.id || me.id === targetId) reason = 'actor is missing or equals the target';",
+                  "else if (JSON.stringify(perms) !== JSON.stringify(required)) reason = 'actor does not hold all 10 permissions required to pass N1';",
+                  "else if (roleCodes.indexOf('super-admin') !== -1) reason = 'actor holds the super-admin role itself (would change the super-admin count)';",
+                  "pm.collectionVariables.set('qaLastAdminActorReady', reason ? 'false' : 'true');",
+                  "pm.collectionVariables.set('qaLastAdminActorReason', reason);",
+                  "if (reason) console.warn('ISSUE-02 actor precondition NOT met: ' + reason);",
+                  "pm.test('Last-admin actor precondition evaluated (ready, or SKIP reason recorded)', function () {",
+                  "  pm.expect(pm.collectionVariables.get('qaLastAdminActorReady')).to.be.oneOf(['true', 'false']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA precondition — target is the only ACTIVE super-admin",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users?roleId={{superAdminRoleId}}&status=active&page=1&limit=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (error) {}",
+                  "const items = Array.isArray(json.data) ? json.data : [];",
+                  "const targetId = pm.environment.get('lastSuperAdminUserId');",
+                  "let reason = '';",
+                  "if (pm.collectionVariables.get('qaLastAdminActorReady') !== 'true') reason = 'actor not ready: ' + pm.collectionVariables.get('qaLastAdminActorReason');",
+                  "else if (pm.response.code !== 200) reason = 'super-admin lookup returned HTTP ' + pm.response.code;",
+                  "else if (items.length !== 1) reason = 'expected exactly 1 ACTIVE super-admin, found ' + items.length;",
+                  "else if (items[0].id !== targetId) reason = 'the only ACTIVE super-admin is not the configured target';",
+                  "pm.collectionVariables.set('qaLastAdminPreconditionOk', reason ? 'false' : 'true');",
+                  "pm.collectionVariables.set('qaLastAdminSkipReason', reason);",
+                  "if (reason) console.warn('ISSUE-02 precondition NOT met, lock/unassign will be SKIPPED: ' + reason);",
+                  "pm.test('Last-admin precondition evaluated (met, or SKIP reason recorded)', function () {",
+                  "  pm.expect(pm.collectionVariables.get('qaLastAdminPreconditionOk')).to.be.oneOf(['true', 'false']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 — Last super-admin protection (lock)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{lastSuperAdminUserId}}",
+            "description": "CHỈ CHẠY TRÊN DATABASE TEST cô lập, với lastSuperAdminUserId là super-admin active cuối cùng. Nếu guard lỗi, request có thể khóa tài khoản.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"locked\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaActorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('qaLastAdminPreconditionOk') !== 'true') {",
+                  "  console.warn('SKIP (ISSUE-02): ' + (pm.collectionVariables.get('qaLastAdminSkipReason') || 'precondition not evaluated'));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('Error code: LAST_SUPER_ADMIN', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error && json.error.code).to.eql('LAST_SUPER_ADMIN');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA verify — target still ACTIVE super-admin after lock attempt",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{lastSuperAdminUserId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('qaLastAdminPreconditionOk') !== 'true') {",
+                  "  console.warn('SKIP (ISSUE-02): ' + (pm.collectionVariables.get('qaLastAdminSkipReason') || 'precondition not evaluated'));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (error) {}",
+                  "const roleIds = Array.isArray(json.roles) ? json.roles.map(function (role) { return role.id; }) : [];",
+                  "pm.test('Target super-admin readable (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Target super-admin is still ACTIVE', function () { pm.expect(json.status).to.eql('active'); });",
+                  "pm.test('Target super-admin still holds the super-admin role', function () { pm.expect(roleIds).to.include(pm.environment.get('superAdminRoleId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "409 — Last super-admin protection (unassign super-admin)",
           "request": {
             "method": "DELETE",
@@ -2179,6 +2387,18 @@
           "response": [],
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('qaLastAdminPreconditionOk') !== 'true') {",
+                  "  console.warn('SKIP (ISSUE-02): ' + (pm.collectionVariables.get('qaLastAdminSkipReason') || 'precondition not evaluated'));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2188,6 +2408,52 @@
                   "  const json = pm.response.json();",
                   "  pm.expect(json.error && json.error.code).to.eql('LAST_SUPER_ADMIN');",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA verify — target still ACTIVE super-admin after unassign attempt",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{lastSuperAdminUserId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('qaLastAdminPreconditionOk') !== 'true') {",
+                  "  console.warn('SKIP (ISSUE-02): ' + (pm.collectionVariables.get('qaLastAdminSkipReason') || 'precondition not evaluated'));",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (error) {}",
+                  "const roleIds = Array.isArray(json.roles) ? json.roles.map(function (role) { return role.id; }) : [];",
+                  "pm.test('Target super-admin readable (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Target super-admin is still ACTIVE', function () { pm.expect(json.status).to.eql('active'); });",
+                  "pm.test('Target super-admin still holds the super-admin role', function () { pm.expect(roleIds).to.include(pm.environment.get('superAdminRoleId')); });"
                 ]
               }
             }
@@ -2229,6 +2495,165 @@
           ]
         },
         {
+          "name": "QA setup — create custom role for ROLE_IN_USE",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/roles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{qaInUseRoleCode}}\",\n  \"name\": \"QA Role In Use\",\n  \"description\": \"Temporary Postman ROLE_IN_USE fixture\",\n  \"permissions\": [\n    \"permissions:read\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);",
+                  "pm.collectionVariables.set('qaInUseFixtureReady', 'false');",
+                  "pm.collectionVariables.set('qaInUseRoleId', '');",
+                  "pm.collectionVariables.set('qaInUseUserId', '');",
+                  "pm.collectionVariables.set('qaInUseUserCleanupVerified', '');",
+                  "pm.collectionVariables.set('qaInUseRoleCode', 'qa-inuse-' + suffix);",
+                  "pm.collectionVariables.set('qaInUseUserEmail', 'qa-inuse-' + suffix + '@example.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (error) {}",
+                  "if (pm.response.code === 201 && json.id) pm.collectionVariables.set('qaInUseRoleId', json.id);",
+                  "pm.test('Role-in-use custom role created (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Role-in-use custom role is not a system role', function () {",
+                  "  pm.expect(json.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.isSystem).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA setup — create active user holding the custom role",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{qaInUseUserEmail}}\",\n  \"fullName\": \"QA Role In Use Holder\",\n  \"password\": \"{{newUserPassword}}\",\n  \"roleIds\": [\n    \"{{qaInUseRoleId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (error) {}",
+                  "if (pm.response.code === 201 && json.id) pm.collectionVariables.set('qaInUseUserId', json.id);",
+                  "const roleIds = Array.isArray(json.roles) ? json.roles.map(function (role) { return role.id; }) : [];",
+                  "pm.test('Role-in-use holder created (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Role-in-use holder is ACTIVE and holds the custom role', function () {",
+                  "  pm.expect(json.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.status).to.eql('active');",
+                  "  pm.expect(roleIds).to.include(pm.collectionVariables.get('qaInUseRoleId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA setup — verify userCount=1 and isSystem=false",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles?q={{qaInUseRoleCode}}&page=1&limit=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (error) {}",
+                  "const roleId = pm.collectionVariables.get('qaInUseRoleId');",
+                  "const row = Array.isArray(json.data) ? json.data.find(function (r) { return r.id === roleId; }) : null;",
+                  "pm.test('Role list returned HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Custom role has isSystem=false and userCount=1', function () {",
+                  "  pm.expect(row).to.be.an('object');",
+                  "  pm.expect(row.isSystem).to.eql(false);",
+                  "  pm.expect(row.userCount).to.eql(1);",
+                  "});",
+                  "if (pm.response.code === 200 && row && row.isSystem === false && row.userCount === 1 && pm.collectionVariables.get('qaInUseUserId')) {",
+                  "  pm.collectionVariables.set('qaInUseFixtureReady', 'true');",
+                  "  pm.environment.set('roleInUseId', roleId);   // existing DELETE request below is unchanged and reads {{roleInUseId}}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "409 — Role in use protection",
           "request": {
             "method": "DELETE",
@@ -2249,6 +2674,18 @@
           "response": [],
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('qaInUseFixtureReady') !== 'true') {",
+                  "  console.warn('SKIP (ISSUE-03): role-in-use fixture is not ready');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -2257,6 +2694,56 @@
                   "pm.test('Error code: ROLE_IN_USE', function () {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.error && json.error.code).to.eql('ROLE_IN_USE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA verify — role still exists with userCount=1 after ROLE_IN_USE",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles?q={{qaInUseRoleCode}}&page=1&limit=100"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('qaInUseFixtureReady') !== 'true') {",
+                  "  console.warn('SKIP (ISSUE-03): role-in-use fixture is not ready');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (error) {}",
+                  "const roleId = pm.collectionVariables.get('qaInUseRoleId');",
+                  "const row = Array.isArray(json.data) ? json.data.find(function (r) { return r.id === roleId; }) : null;",
+                  "pm.test('Role list returned HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Custom role has isSystem=false and userCount=1', function () {",
+                  "  pm.expect(row).to.be.an('object');",
+                  "  pm.expect(row.isSystem).to.eql(false);",
+                  "  pm.expect(row.userCount).to.eql(1);",
                   "});"
                 ]
               }
@@ -2664,6 +3151,175 @@
                   "pm.test('Temporary actor role returns 404 ROLE_NOT_FOUND', function () {",
                   "  pm.response.to.have.status(404);",
                   "  pm.expect(responseJson.error && responseJson.error.code).to.eql('ROLE_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA cleanup — soft-delete role-in-use holder user",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{qaInUseUserId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('qaInUseUserId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Role-in-use holder deleted (HTTP 204)', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA cleanup — verify role-in-use holder deleted",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{qaInUseUserId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('qaInUseUserId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (error) {}",
+                  "if (pm.response.code === 404 && json.error && json.error.code === 'USER_NOT_FOUND') pm.collectionVariables.set('qaInUseUserCleanupVerified', 'true');",
+                  "pm.test('Role-in-use holder returns 404 USER_NOT_FOUND', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(json.error && json.error.code).to.eql('USER_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA cleanup — delete role-in-use custom role",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{qaInUseRoleId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const roleId = pm.collectionVariables.get('qaInUseRoleId');",
+                  "const userId = pm.collectionVariables.get('qaInUseUserId');",
+                  "const userVerified = pm.collectionVariables.get('qaInUseUserCleanupVerified') === 'true';",
+                  "if (!roleId || (userId && !userVerified)) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Role-in-use custom role deleted (HTTP 204)', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA cleanup — verify role-in-use custom role deleted",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{qaInUseRoleId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const roleId = pm.collectionVariables.get('qaInUseRoleId');",
+                  "const userId = pm.collectionVariables.get('qaInUseUserId');",
+                  "const userVerified = pm.collectionVariables.get('qaInUseUserCleanupVerified') === 'true';",
+                  "if (!roleId || (userId && !userVerified)) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let json = {};",
+                  "try { json = pm.response.json(); } catch (error) {}",
+                  "pm.test('Role-in-use custom role returns 404 ROLE_NOT_FOUND', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(json.error && json.error.code).to.eql('ROLE_NOT_FOUND');",
                   "});"
                 ]
               }
