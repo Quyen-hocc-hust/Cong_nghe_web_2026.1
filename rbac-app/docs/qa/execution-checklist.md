@@ -1,17 +1,17 @@
 # Sprint 2 QA Execution Checklist
 
-> Checklist chuẩn bị cho AI-3 sử dụng sau khi AI-1 và AI-2 hoàn thành. Đây là kế hoạch thực thi, không phải kết quả kiểm thử. Mọi mục Sprint 2 đang `PENDING` / `NOT RUN`; chưa có test nào được chạy.
+> This checklist includes focused execution results and broader planned coverage. Phase 2 results are recorded in [`sprint2-qa-report.md`](sprint2-qa-report.md): API smoke 26 PASS / 0 FAIL; backend regression 64 PASS / 0 FAIL / 5 SKIP; Newman collection run 43 requests / 55 failed assertions / login script failure. Final Delivery remains BLOCKED pending transaction-capable regression execution and a successful Postman collection rerun. Remaining unchecked items describe broader planned coverage.
 
-*Pre-final reference SHAs — Subject to replacement when AI-1/AI-2 deliver final validated commits.*
+*Historical pre-final references. Use the executed pair recorded below for this Phase 2 run.*
 
 | Reference | Pre-final reference SHA | State |
 |---|---|---|
 | Baseline (`main`) | `c3fbda77c0e82cf1bef46b17f8105f06cfb47ecf` | Reference |
-| Backend (`fix/backend-hardening-s2`) | `9631939ce1a5776305357f22a5ebf6544d68b581` | Pending final validated commit (N1 patch) |
-| Frontend (`fix/frontend-hardening-s2`) | `aa78a92fc863f2d2774e839ba8a8306d547d6ed6` | Pending final validated commit (F4 browser test) |
-| QA branch (`test/docs/final-delivery-s2`) | `c5cbc4e5439d6c2b766844828dcfc015f883da63` | Current HEAD at Phase 1 start |
+| Backend (`fix/backend-hardening-s2`) | `565ee02a44d166756685dce7a6841718ee7af11f` | Executed; see report |
+| Frontend (`fix/frontend-hardening-s2`) | `41964b6e9e7b61ffbd9b01ada876f89c1459d997` | Executed; see report |
+| QA branch (`test/docs/final-delivery-s2`) | `43203f136ad6226ec666dd90974a3f0e9937763e` | Run-start HEAD; QA evidence uncommitted |
 
-Không dùng các pre-final SHA làm bằng chứng test. Ghi lại SHA cuối thực tế đã checkout trước khi execution.
+The focused execution ran on the final pair above. Five transaction-only regression tests remain blocked on this standalone MongoDB instance; see the report for details.
 
 ## 1. Environment Verification
 
@@ -94,7 +94,7 @@ Chi tiết thứ tự chuẩn bị/thực thi: [`integration-test-plan.md`](inte
 - [ ] Ghi ngày và giờ thực thi cùng múi giờ.
 - [ ] Liên kết từng evidence với checklist item tương ứng.
 
-Danh sách ảnh cần chụp trên phiên bản Sprint 2 thực tế: [`screenshot-plan.md`](screenshot-plan.md). Tất cả ảnh đang `PENDING`; ảnh Sprint 1 không được dùng làm bằng chứng Sprint 2.
+Ảnh Sprint 2 đã được chụp thật và được liệt kê theo trạng thái trong [`screenshot-plan.md`](screenshot-plan.md); ảnh Sprint 1 không được dùng làm bằng chứng Sprint 2.
 
 ## 8. Screenshot Plan Status
 
@@ -109,12 +109,12 @@ Chỉ cập nhật trạng thái sau khi thực thi và lưu evidence. Mặc đ�
 
 | Item | Status | Notes |
 |---|---|---|
-| Environment Verification | NOT RUN | Chưa thực thi checklist. |
-| Backend Verification | NOT RUN | Chưa chạy backend tests hoặc verification. |
-| Frontend Verification | NOT RUN | Chưa chạy frontend regression. |
-| Integration Verification | NOT RUN | Chưa xác minh backend/frontend pair. |
-| Postman Verification | NOT RUN | Chưa chạy collection. |
-| Documentation Verification | NOT RUN | Chưa thực hiện final review. |
-| Evidence Collection | NOT RUN | Chưa thu thập evidence cho execution này. |
-| Sprint 2 Final Decision | NOT RUN | Chưa có cơ sở kết luận nghiệm thu. |
+| Environment Verification | PASS | Final backend/frontend pair and isolated local QA databases are recorded in the report; Postman used a separate temporary database. |
+| Backend Verification | BLOCKED | 64 regression tests passed, 0 failed, 5 transaction-only cases skipped on standalone MongoDB. |
+| Frontend Verification | PASS | Focused F4/F5/N1 and role-view browser checks have screenshot evidence; broader frontend coverage remains planned. |
+| Integration Verification | PASS | Focused final-pair API smoke: 26 PASS / 0 FAIL. Postman collection verification is tracked separately below. |
+| Postman Verification | FAIL | Newman 6.2.3 ran 43 requests; 55/57 assertions failed after the login test script syntax error prevented token handoff. See [`phase2-postman-run.log`](phase2-postman-run.log). |
+| Documentation Verification | PASS | QA documents were reviewed for unfinished template fields and updated with the runner result. |
+| Evidence Collection | PASS | API/regression logs, Newman run log, and planned Sprint 2 screenshots are linked from the report and screenshot plan. |
+| Sprint 2 Final Decision | BLOCKED | Transaction-only regression coverage and a successful Postman collection rerun remain outstanding. |
 

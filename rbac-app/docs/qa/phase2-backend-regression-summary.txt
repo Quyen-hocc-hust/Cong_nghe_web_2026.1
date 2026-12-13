@@ -1,0 +1,9 @@
+﻿Phase 2 backend regression evidence
+Backend SHA: 565ee02a44d166756685dce7a6841718ee7af11f
+Source snapshot: isolated archive of fix/backend-hardening-s2; no branch checkout or production edits
+Environment: Node.js v22.21.0; MongoDB standalone on 127.0.0.1:27017; isolated database rbac_phase2_qa_20261213
+Command: node --test test/api.test.js test/guard-f1-f3.test.js test/hardening.test.js test/privilege-hierarchy.test.js
+Working directory: isolated final backend snapshot under %TEMP%\rbac-s2-final-backend-616ad5071ba34d5c8a19ca709932360c\backend
+Result: 69 tests; 64 passed; 0 failed; 5 skipped
+Skip reason: transaction-specific tests skip on MongoDB standalone, which does not support transactions. This remains a Final Delivery limitation.
+Detailed actual TAP output: docs/qa/phase2-backend-regression.log

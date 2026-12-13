@@ -37,8 +37,28 @@
       "type": "string"
     },
     {
+      "key": "lowPrivToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lowPrivEmail",
+      "value": "member@example.com",
+      "type": "string"
+    },
+    {
+      "key": "lowPrivPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "newUserEmail",
       "value": "postman-user@example.test",
+      "type": "string"
+    },
+    {
+      "key": "newUserRoleEmail",
+      "value": "",
       "type": "string"
     },
     {
@@ -105,6 +125,21 @@
       "key": "newRoleCode",
       "value": "postman-qa-role",
       "type": "string"
+    },
+    {
+      "key": "managerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "managerEmail",
+      "value": "user.manager@example.com",
+      "type": "string"
+    },
+    {
+      "key": "managerPassword",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -145,9 +180,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "const data = pm.response.json();",
-                  "pm.test('Có accessToken', () => pm.expect(data.accessToken).to.be.a('string').and.not.empty);",
-                  "if (data.accessToken) pm.environment.set('token', data.accessToken);"
+                  "const loginResponse = pm.response.json();",
+                  "pm.test('Có accessToken', () => pm.expect(loginResponse.accessToken).to.be.a('string').and.not.empty);",
+                  "if (loginResponse.accessToken) pm.environment.set('token', loginResponse.accessToken);"
                 ]
               }
             }
@@ -404,7 +439,7 @@
             "description": "Cần roles:assign và phải không vượt quyền của người gọi.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{newUserEmail}}\",\n  \"fullName\": \"Postman Role Test\",\n  \"password\": \"{{newUserPassword}}\",\n  \"roleIds\": [\n    \"{{roleId}}\"\n  ]\n}",
+              "raw": "{\n  \"email\": \"{{newUserRoleEmail}}\",\n  \"fullName\": \"Postman Role Test\",\n  \"password\": \"{{newUserPassword}}\",\n  \"roleIds\": [\n    \"{{roleId}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -424,6 +459,15 @@
           },
           "response": [],
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('newUserRoleEmail', 'postman-role-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '@example.test');"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -565,37 +609,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Soft delete user",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{targetUserId}}",
-            "description": "Xóa mềm. Chỉ chạy với tài khoản test không cần dùng lại; không đặt targetUserId là user hiện tại hoặc super-admin cuối cùng.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
                 ]
               }
             }
@@ -853,37 +866,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Delete custom role",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{customRoleId}}",
-            "description": "Chỉ xóa role custom không còn user active/locked sử dụng. Không dùng system role.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
                 ]
               }
             }
@@ -1151,9 +1133,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
-                  "pm.test('Error code: WEAK_PASSWORD', function () {",
+                  "pm.test('Error code: VALIDATION_ERROR and detail issue WEAK_PASSWORD', function () {",
                   "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('WEAK_PASSWORD');",
+                  "  pm.expect(json.error && json.error.code).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(Array.isArray(json.error && json.error.details)).to.eql(true);",
+                  "  pm.expect(json.error.details.some((detail) => detail.field === 'password' && detail.issue === 'WEAK_PASSWORD')).to.eql(true);",
                   "});"
                 ]
               }
@@ -1267,6 +1251,47 @@
           ]
         },
         {
+          "name": "Login — member for missing-permission test",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/tokens",
+            "description": "Lấy token riêng từ seeded member (không có permissions:read); không ghi đè token Super Admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"{{lowPrivEmail}}\",\n  \"password\": \"{{lowPrivPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const lowPrivLoginResponse = pm.response.json();",
+                  "pm.test('Has low privilege accessToken', function () { pm.expect(lowPrivLoginResponse.accessToken).to.be.a('string').and.not.empty; });",
+                  "if (lowPrivLoginResponse.accessToken) pm.environment.set('lowPrivToken', lowPrivLoginResponse.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "403 — Missing permission",
           "request": {
             "method": "GET",
@@ -1278,7 +1303,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{lowPrivToken}}",
                   "type": "string"
                 }
               ]
@@ -1302,18 +1327,58 @@
           ]
         },
         {
+          "name": "Login user-manager for privilege-escalation test",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/tokens",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "const managerLoginResponse = pm.response.json();",
+                  "pm.test('Has user-manager accessToken', function () { pm.expect(managerLoginResponse.accessToken).to.be.a('string').and.not.empty; });",
+                  "if (managerLoginResponse.accessToken) pm.environment.set('managerToken', managerLoginResponse.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "403 — PE: assign super-admin role",
           "request": {
             "method": "PUT",
             "header": [],
             "url": "{{baseUrl}}/users/{{targetUserId}}/roles/{{superAdminRoleId}}",
-            "description": "Chạy bằng user-manager/auditor/member không có quyền cấp role super-admin. Cần targetUserId là user test khác người gọi.",
+            "description": "Run with user-manager (has roles:assign but lacks the full super-admin permission set). targetUserId must identify a different test user.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{managerToken}}",
                   "type": "string"
                 }
               ]
@@ -1722,6 +1787,144 @@
                   "pm.test('Error code: ROLE_IN_USE', function () {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.error && json.error.code).to.eql('ROLE_IN_USE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "User cleanup",
+      "description": "Cleanup chạy sau mọi request phụ thuộc vào user test; xác nhận user đã soft-delete trả 404.",
+      "item": [
+        {
+          "name": "Soft delete user",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{targetUserId}}",
+            "description": "Xóa mềm sau khi hoàn tất mọi request dùng targetUserId; không đặt targetUserId là user hiện tại hoặc super-admin cuối cùng.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify soft-deleted user returns 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{targetUserId}}",
+            "description": "Chạy sau Soft delete user; xác nhận user đã xóa mềm không còn truy cập được.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Error code: USER_NOT_FOUND', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error && json.error.code).to.eql('USER_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete custom role",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{customRoleId}}",
+            "description": "Xóa customRoleId sau khi hoàn tất mọi request dùng role này; cleanup chạy cuối collection.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify deleted custom role returns 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{customRoleId}}",
+            "description": "Chạy sau Delete custom role; xác nhận role đã xóa không còn truy cập được.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('Error code: ROLE_NOT_FOUND', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error && json.error.code).to.eql('ROLE_NOT_FOUND');",
                   "});"
                 ]
               }

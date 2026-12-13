@@ -1,0 +1,511 @@
+Run at: 2026-12-13 10:55:54 +07:00
+Runner: Newman 6.2.3 (Postman Collection Runner CLI)
+Collection: IT4409 — Fullstack RBAC — Sprint 1
+Collection schema: v2.1.0; info.version is not declared
+Backend SHA: 565ee02a44d166756685dce7a6841718ee7af11f
+Base URL: http://127.0.0.1:3001/api/v1
+Database: isolated temporary QA database; dropped after run
+Command: node <newman>/bin/newman.js run docs/postman_collection.json --environment <temporary private environment> --reporters cli --color off --disable-unicode
+
+newman
+
+IT4409 — Fullstack RBAC — Sprint 1
+
+Folder Authentication
+Sub-folder Login — password grant
+  POST http://127.0.0.1:3001/api/v1/auth/tokens [200 OK, 496B, 92ms]
+  1⠄ SyntaxError in test-script
+
+Sub-folder My Profile — /me
+  GET http://127.0.0.1:3001/api/v1/me [401 Unauthorized, 387B, 5ms]
+  2. HTTP 200
+
+Folder Users
+Sub-folder List users
+  GET http://127.0.0.1:3001/api/v1/users?page=1&limit=20&sort=-createdAt [401 Unauthorized, 387B, 5ms]
+  3. HTTP 200
+
+Sub-folder Search users
+  GET http://127.0.0.1:3001/api/v1/users?q=Test&page=1&limit=20 [401 Unauthorized, 387B, 3ms]
+  4. HTTP 200
+
+Sub-folder Filter users by status
+  GET http://127.0.0.1:3001/api/v1/users?status=active&page=1&limit=20 [401 Unauthorized, 387B, 3ms]
+  5. HTTP 200
+
+Sub-folder Filter users by role
+  GET http://127.0.0.1:3001/api/v1/users?roleId=6b1e1747f3a5c9fc9a6aa716&page=1&limit=20 [401 Unauthorized, 387B, 2ms]
+  6. HTTP 200
+
+Sub-folder Get user detail
+  GET http://127.0.0.1:3001/api/v1/users/6b1e1748f3a5c9fc9a6aa71c [401 Unauthorized, 387B, 3ms]
+  7. HTTP 200
+
+Sub-folder Create user — default member role
+  POST http://127.0.0.1:3001/api/v1/users [401 Unauthorized, 387B, 4ms]
+  8. HTTP 201
+
+Sub-folder Create user — assign roles
+  POST http://127.0.0.1:3001/api/v1/users [401 Unauthorized, 387B, 5ms]
+  9. HTTP 201
+
+Sub-folder Update user profile
+  PATCH http://127.0.0.1:3001/api/v1/users/6b1e1748f3a5c9fc9a6aa71c [401 Unauthorized, 387B, 4ms]
+ 10. HTTP 200
+
+Sub-folder Lock user
+  PATCH http://127.0.0.1:3001/api/v1/users/6b1e1748f3a5c9fc9a6aa71c [401 Unauthorized, 387B, 3ms]
+ 11. HTTP 200
+
+Sub-folder Unlock user
+  PATCH http://127.0.0.1:3001/api/v1/users/6b1e1748f3a5c9fc9a6aa71c [401 Unauthorized, 387B, 4ms]
+ 12. HTTP 200
+
+Sub-folder Soft delete user
+  DELETE http://127.0.0.1:3001/api/v1/users/6b1e1748f3a5c9fc9a6aa71c [401 Unauthorized, 387B, 2ms]
+ 13. HTTP 204
+
+Folder User Roles
+Sub-folder List roles of user
+  GET http://127.0.0.1:3001/api/v1/users/6b1e1748f3a5c9fc9a6aa71c/roles [401 Unauthorized, 387B, 2ms]
+ 14. HTTP 200
+
+Sub-folder Assign role to user
+  PUT http://127.0.0.1:3001/api/v1/users/6b1e1748f3a5c9fc9a6aa71c/roles/6b1e1747f3a5c9fc9a6aa716 [401 Unauthorized, 387B, 2ms]
+ 15. HTTP 204
+
+Sub-folder Unassign role from user
+  DELETE http://127.0.0.1:3001/api/v1/users/6b1e1748f3a5c9fc9a6aa71c/roles/6b1e1747f3a5c9fc9a6aa716 [401 Unauthorized, 387B, 2ms]
+ 16. HTTP 204
+
+Folder Roles
+Sub-folder List roles
+  GET http://127.0.0.1:3001/api/v1/roles?page=1&limit=20 [401 Unauthorized, 387B, 3ms]
+ 17. HTTP 200
+
+Sub-folder Create custom role
+  POST http://127.0.0.1:3001/api/v1/roles [401 Unauthorized, 387B, 3ms]
+ 18. HTTP 201
+
+Sub-folder Get role detail
+  GET http://127.0.0.1:3001/api/v1/roles/6b1e1747f3a5c9fc9a6aa716 [401 Unauthorized, 387B, 2ms]
+ 19. HTTP 200
+
+Sub-folder Update role name/description
+  PATCH http://127.0.0.1:3001/api/v1/roles/6b1e1747f3a5c9fc9a6aa716 [401 Unauthorized, 387B, 2ms]
+ 20. HTTP 200
+
+Sub-folder Delete custom role
+  DELETE http://127.0.0.1:3001/api/v1/roles/6b1e1748cc9334b90f77136a [401 Unauthorized, 387B, 2ms]
+ 21. HTTP 204
+
+Folder Role Permissions
+Sub-folder Get permissions of role
+  GET http://127.0.0.1:3001/api/v1/roles/6b1e1747f3a5c9fc9a6aa716/permissions [401 Unauthorized, 387B, 2ms]
+ 22. HTTP 200
+
+Sub-folder Replace role permissions
+  PUT http://127.0.0.1:3001/api/v1/roles/6b1e1748cc9334b90f77136a/permissions [401 Unauthorized, 387B, 2ms]
+ 23. HTTP 200
+
+Folder Permissions
+Sub-folder List permissions
+  GET http://127.0.0.1:3001/api/v1/permissions?page=1&limit=100 [401 Unauthorized, 387B, 2ms]
+ 24. HTTP 200
+
+Sub-folder Filter permissions by resource
+  GET http://127.0.0.1:3001/api/v1/permissions?resource=users&page=1&limit=100 [401 Unauthorized, 387B, 1ms]
+ 25. HTTP 200
+
+Sub-folder Sort permissions by code descending
+  GET http://127.0.0.1:3001/api/v1/permissions?sort=-code&page=1&limit=100 [401 Unauthorized, 387B, 2ms]
+ 26. HTTP 200
+
+Folder Negative tests
+Sub-folder 400 — Invalid query (q has 1 character)
+  GET http://127.0.0.1:3001/api/v1/users?q=a [401 Unauthorized, 387B, 2ms]
+ 27. HTTP 400
+ 28. Error code: INVALID_QUERY_PARAMETER
+
+Sub-folder 400 — Weak password
+  POST http://127.0.0.1:3001/api/v1/users [401 Unauthorized, 387B, 3ms]
+ 29. HTTP 400
+ 30. Error code: VALIDATION_ERROR and detail issue WEAK_PASSWORD
+
+Sub-folder 400 — Field not allowed on PATCH user
+  PATCH http://127.0.0.1:3001/api/v1/users/6b1e1748f3a5c9fc9a6aa71c [401 Unauthorized, 387B, 2ms]
+ 31. HTTP 400
+ 32. Error code: FIELD_NOT_ALLOWED
+
+Sub-folder 401 — /me without token
+  GET http://127.0.0.1:3001/api/v1/me [401 Unauthorized, 387B, 3ms]
+  Pass  HTTP 401
+
+Sub-folder 401 — Invalid token
+  GET http://127.0.0.1:3001/api/v1/me [401 Unauthorized, 368B, 3ms]
+  Pass  HTTP 401
+
+Sub-folder 403 — Missing permission
+  GET http://127.0.0.1:3001/api/v1/permissions [401 Unauthorized, 387B, 2ms]
+ 33. HTTP 403
+ 34. Error code: FORBIDDEN
+
+Sub-folder 403 — PE: assign super-admin role
+  PUT http://127.0.0.1:3001/api/v1/users/6b1e1748f3a5c9fc9a6aa71c/roles/6b1e1747f3a5c9fc9a6aa715 [401 Unauthorized, 387B, 2ms]
+ 35. HTTP 403
+ 36. Error code: PRIVILEGE_ESCALATION
+
+Sub-folder 403 — PE: replace role permissions with privilege not held
+  PUT http://127.0.0.1:3001/api/v1/roles/6b1e1748cc9334b90f77136a/permissions [401 Unauthorized, 387B, 3ms]
+ 37. HTTP 403
+ 38. Error code: PRIVILEGE_ESCALATION
+
+Sub-folder 403 — Self lock
+  PATCH http://127.0.0.1:3001/api/v1/users/6b1e1747f3a5c9fc9a6aa719 [401 Unauthorized, 387B, 2ms]
+ 39. HTTP 403
+ 40. Error code: SELF_ACTION_FORBIDDEN
+
+Sub-folder 403 — Self delete
+  DELETE http://127.0.0.1:3001/api/v1/users/6b1e1747f3a5c9fc9a6aa719 [401 Unauthorized, 387B, 2ms]
+ 41. HTTP 403
+ 42. Error code: SELF_ACTION_FORBIDDEN
+
+Sub-folder 403 — Self unassign role
+  DELETE http://127.0.0.1:3001/api/v1/users/6b1e1747f3a5c9fc9a6aa719/roles/6b1e1747f3a5c9fc9a6aa715 [401 Unauthorized, 387B, 2ms]
+ 43. HTTP 403
+ 44. Error code: SELF_ACTION_FORBIDDEN
+
+Sub-folder 404 — User not found
+  GET http://127.0.0.1:3001/api/v1/users/000000000000000000000000 [401 Unauthorized, 387B, 2ms]
+ 45. HTTP 404
+ 46. Error code: USER_NOT_FOUND
+
+Sub-folder 404 — Role not found
+  GET http://127.0.0.1:3001/api/v1/roles/000000000000000000000000 [401 Unauthorized, 387B, 1ms]
+ 47. HTTP 404
+ 48. Error code: ROLE_NOT_FOUND
+
+Sub-folder 409 — Last super-admin protection (lock)
+  PATCH http://127.0.0.1:3001/api/v1/users/6b1e1747f3a5c9fc9a6aa719 [401 Unauthorized, 387B, 3ms]
+ 49. HTTP 409
+ 50. Error code: LAST_SUPER_ADMIN
+
+Sub-folder 409 — Last super-admin protection (unassign super-admin)
+  DELETE http://127.0.0.1:3001/api/v1/users/6b1e1747f3a5c9fc9a6aa719/roles/6b1e1747f3a5c9fc9a6aa715 [401 Unauthorized, 387B, 2ms]
+ 51. HTTP 409
+ 52. Error code: LAST_SUPER_ADMIN
+
+Sub-folder 409 — System role delete protection
+  DELETE http://127.0.0.1:3001/api/v1/roles/6b1e1747f3a5c9fc9a6aa715 [401 Unauthorized, 387B, 3ms]
+ 53. HTTP 409
+ 54. Error code: SYSTEM_ROLE_PROTECTED
+
+Sub-folder 409 — Role in use protection
+  DELETE http://127.0.0.1:3001/api/v1/roles/6b1e1747f3a5c9fc9a6aa716 [401 Unauthorized, 387B, 2ms]
+ 55. HTTP 409
+ 56. Error code: ROLE_IN_USE
+
+----------------------------------------------------------------
+|                         |         executed |          failed |
+--------------------------+------------------+------------------
+|              iterations |                1 |               0 |
+--------------------------+------------------+------------------
+|                requests |               43 |               0 |
+--------------------------+------------------+------------------
+|            test-scripts |               43 |               1 |
+--------------------------+------------------+------------------
+|      prerequest-scripts |                1 |               0 |
+--------------------------+------------------+------------------
+|              assertions |               57 |              55 |
+----------------------------------------------------------------
+| total run duration: 3.8s                                     |
+----------------------------------------------------------------
+| total data received: 4.79kB (approx)                         |
+----------------------------------------------------------------
+| average response time: 4ms [min: 1ms, max: 92ms, s.d.: 13ms] |
+----------------------------------------------------------------
+
+   #  failure         detail                                                                               
+                                                                                                           
+ 01.  SyntaxError                                                                                          
+                      Identifier 'data' has already been declared                                          
+                      at test-script                                                                       
+                      inside "Authentication / Login — password grant"                                     
+                                                                                                           
+ 02.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Authentication / My Profile — /me"                                           
+                                                                                                           
+ 03.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / List users"                                                          
+                                                                                                           
+ 04.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / Search users"                                                        
+                                                                                                           
+ 05.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / Filter users by status"                                              
+                                                                                                           
+ 06.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / Filter users by role"                                                
+                                                                                                           
+ 07.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / Get user detail"                                                     
+                                                                                                           
+ 08.  AssertionError  HTTP 201                                                                             
+                      expected response to have status code 201 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / Create user — default member role"                                   
+                                                                                                           
+ 09.  AssertionError  HTTP 201                                                                             
+                      expected response to have status code 201 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / Create user — assign roles"                                          
+                                                                                                           
+ 10.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / Update user profile"                                                 
+                                                                                                           
+ 11.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / Lock user"                                                           
+                                                                                                           
+ 12.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / Unlock user"                                                         
+                                                                                                           
+ 13.  AssertionError  HTTP 204                                                                             
+                      expected response to have status code 204 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Users / Soft delete user"                                                    
+                                                                                                           
+ 14.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "User Roles / List roles of user"                                             
+                                                                                                           
+ 15.  AssertionError  HTTP 204                                                                             
+                      expected response to have status code 204 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "User Roles / Assign role to user"                                            
+                                                                                                           
+ 16.  AssertionError  HTTP 204                                                                             
+                      expected response to have status code 204 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "User Roles / Unassign role from user"                                        
+                                                                                                           
+ 17.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Roles / List roles"                                                          
+                                                                                                           
+ 18.  AssertionError  HTTP 201                                                                             
+                      expected response to have status code 201 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Roles / Create custom role"                                                  
+                                                                                                           
+ 19.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Roles / Get role detail"                                                     
+                                                                                                           
+ 20.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Roles / Update role name/description"                                        
+                                                                                                           
+ 21.  AssertionError  HTTP 204                                                                             
+                      expected response to have status code 204 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Roles / Delete custom role"                                                  
+                                                                                                           
+ 22.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Role Permissions / Get permissions of role"                                  
+                                                                                                           
+ 23.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Role Permissions / Replace role permissions"                                 
+                                                                                                           
+ 24.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Permissions / List permissions"                                              
+                                                                                                           
+ 25.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Permissions / Filter permissions by resource"                                
+                                                                                                           
+ 26.  AssertionError  HTTP 200                                                                             
+                      expected response to have status code 200 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Permissions / Sort permissions by code descending"                           
+                                                                                                           
+ 27.  AssertionError  HTTP 400                                                                             
+                      expected response to have status code 400 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 400 — Invalid query (q has 1 character)"                    
+                                                                                                           
+ 28.  AssertionError  Error code: INVALID_QUERY_PARAMETER                                                  
+                      expected 'UNAUTHENTICATED' to deeply equal 'INVALID_QUERY_PARAMETER'                 
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 400 — Invalid query (q has 1 character)"                    
+                                                                                                           
+ 29.  AssertionError  HTTP 400                                                                             
+                      expected response to have status code 400 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 400 — Weak password"                                        
+                                                                                                           
+ 30.  AssertionError  Error code: VALIDATION_ERROR and detail issue WEAK_PASSWORD                          
+                      expected 'UNAUTHENTICATED' to deeply equal 'VALIDATION_ERROR'                        
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 400 — Weak password"                                        
+                                                                                                           
+ 31.  AssertionError  HTTP 400                                                                             
+                      expected response to have status code 400 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 400 — Field not allowed on PATCH user"                      
+                                                                                                           
+ 32.  AssertionError  Error code: FIELD_NOT_ALLOWED                                                        
+                      expected 'UNAUTHENTICATED' to deeply equal 'FIELD_NOT_ALLOWED'                       
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 400 — Field not allowed on PATCH user"                      
+                                                                                                           
+ 33.  AssertionError  HTTP 403                                                                             
+                      expected response to have status code 403 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 403 — Missing permission"                                   
+                                                                                                           
+ 34.  AssertionError  Error code: FORBIDDEN                                                                
+                      expected 'UNAUTHENTICATED' to deeply equal 'FORBIDDEN'                               
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 403 — Missing permission"                                   
+                                                                                                           
+ 35.  AssertionError  HTTP 403                                                                             
+                      expected response to have status code 403 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 403 — PE: assign super-admin role"                          
+                                                                                                           
+ 36.  AssertionError  Error code: PRIVILEGE_ESCALATION                                                     
+                      expected 'UNAUTHENTICATED' to deeply equal 'PRIVILEGE_ESCALATION'                    
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 403 — PE: assign super-admin role"                          
+                                                                                                           
+ 37.  AssertionError  HTTP 403                                                                             
+                      expected response to have status code 403 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 403 — PE: replace role permissions with privilege not held" 
+                                                                                                           
+ 38.  AssertionError  Error code: PRIVILEGE_ESCALATION                                                     
+                      expected 'UNAUTHENTICATED' to deeply equal 'PRIVILEGE_ESCALATION'                    
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 403 — PE: replace role permissions with privilege not held" 
+                                                                                                           
+ 39.  AssertionError  HTTP 403                                                                             
+                      expected response to have status code 403 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 403 — Self lock"                                            
+                                                                                                           
+ 40.  AssertionError  Error code: SELF_ACTION_FORBIDDEN                                                    
+                      expected 'UNAUTHENTICATED' to deeply equal 'SELF_ACTION_FORBIDDEN'                   
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 403 — Self lock"                                            
+                                                                                                           
+ 41.  AssertionError  HTTP 403                                                                             
+                      expected response to have status code 403 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 403 — Self delete"                                          
+                                                                                                           
+ 42.  AssertionError  Error code: SELF_ACTION_FORBIDDEN                                                    
+                      expected 'UNAUTHENTICATED' to deeply equal 'SELF_ACTION_FORBIDDEN'                   
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 403 — Self delete"                                          
+                                                                                                           
+ 43.  AssertionError  HTTP 403                                                                             
+                      expected response to have status code 403 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 403 — Self unassign role"                                   
+                                                                                                           
+ 44.  AssertionError  Error code: SELF_ACTION_FORBIDDEN                                                    
+                      expected 'UNAUTHENTICATED' to deeply equal 'SELF_ACTION_FORBIDDEN'                   
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 403 — Self unassign role"                                   
+                                                                                                           
+ 45.  AssertionError  HTTP 404                                                                             
+                      expected response to have status code 404 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 404 — User not found"                                       
+                                                                                                           
+ 46.  AssertionError  Error code: USER_NOT_FOUND                                                           
+                      expected 'UNAUTHENTICATED' to deeply equal 'USER_NOT_FOUND'                          
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 404 — User not found"                                       
+                                                                                                           
+ 47.  AssertionError  HTTP 404                                                                             
+                      expected response to have status code 404 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 404 — Role not found"                                       
+                                                                                                           
+ 48.  AssertionError  Error code: ROLE_NOT_FOUND                                                           
+                      expected 'UNAUTHENTICATED' to deeply equal 'ROLE_NOT_FOUND'                          
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 404 — Role not found"                                       
+                                                                                                           
+ 49.  AssertionError  HTTP 409                                                                             
+                      expected response to have status code 409 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 409 — Last super-admin protection (lock)"                   
+                                                                                                           
+ 50.  AssertionError  Error code: LAST_SUPER_ADMIN                                                         
+                      expected 'UNAUTHENTICATED' to deeply equal 'LAST_SUPER_ADMIN'                        
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 409 — Last super-admin protection (lock)"                   
+                                                                                                           
+ 51.  AssertionError  HTTP 409                                                                             
+                      expected response to have status code 409 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 409 — Last super-admin protection (unassign super-admin)"   
+                                                                                                           
+ 52.  AssertionError  Error code: LAST_SUPER_ADMIN                                                         
+                      expected 'UNAUTHENTICATED' to deeply equal 'LAST_SUPER_ADMIN'                        
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 409 — Last super-admin protection (unassign super-admin)"   
+                                                                                                           
+ 53.  AssertionError  HTTP 409                                                                             
+                      expected response to have status code 409 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 409 — System role delete protection"                        
+                                                                                                           
+ 54.  AssertionError  Error code: SYSTEM_ROLE_PROTECTED                                                    
+                      expected 'UNAUTHENTICATED' to deeply equal 'SYSTEM_ROLE_PROTECTED'                   
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 409 — System role delete protection"                        
+                                                                                                           
+ 55.  AssertionError  HTTP 409                                                                             
+                      expected response to have status code 409 but got 401                                
+                      at assertion:0 in test-script                                                        
+                      inside "Negative tests / 409 — Role in use protection"                               
+                                                                                                           
+ 56.  AssertionError  Error code: ROLE_IN_USE                                                              
+                      expected 'UNAUTHENTICATED' to deeply equal 'ROLE_IN_USE'                             
+                      at assertion:1 in test-script                                                        
+                      inside "Negative tests / 409 — Role in use protection"                               
+
+Newman exit code: 1
+The environment file and QA credentials were stored only in the temporary directory and were not included in this log.

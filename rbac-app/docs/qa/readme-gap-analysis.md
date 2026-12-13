@@ -21,7 +21,7 @@ Status trong bảng chỉ mô tả README so với repository và tài liệu hi
 | Database | Missing | README không có. Các QA documents đề cập MongoDB/test DB; hướng dẫn database trong README không tồn tại. |
 | API | Missing | README không có. Reconnaissance và QA report mô tả endpoints/contract riêng. |
 | Testing | Missing | README không có. Backend test command và trạng thái test cũ xuất hiện trong QA documents. |
-| Deployment | Missing | README không có. Sprint 0 là template có placeholder cho nền tảng, host variables và bước deploy; không phải hướng dẫn deploy đã hoàn thiện. |
+| Deployment | Missing | README không có. Tài liệu Sprint 0 chưa xác nhận nền tảng, host variables và các bước deploy; không phải hướng dẫn deploy đã hoàn thiện. |
 | Security | Missing | README không có. QA plan/report nêu một số biện pháp và kiểm tra; không có mục README tương ứng. |
 
 **Tài liệu có nội dung lịch sử cần đọc theo thời điểm:** `20235410_NguyenNgocVanQuyen_QA_Report.md` là báo cáo Sprint 1. Báo cáo đó ghi Postman collection “chưa có file để kiểm tra” trong phần trạng thái, trong khi `docs/postman_collection.json` hiện có trong repository và đã được audit tại `docs/qa/postman-audit.md`. Đây là nhận định trạng thái cũ trong báo cáo Sprint 1, không phải trạng thái file hiện tại.
@@ -34,7 +34,7 @@ Status trong bảng chỉ mô tả README so với repository và tài liệu hi
 |---|---|---|
 | Installation / clone | Missing | Không thấy README. Tài liệu QA không cung cấp hướng dẫn clone hoàn chỉnh. |
 | Dependency installation | Missing | `backend/package.json` khai báo dependency nhưng không phải hướng dẫn cài đặt trong README. `repository-reconnaissance.md` nêu `npm install` trong mô tả startup backend. |
-| Environment variables | Missing | `repository-reconnaissance.md` liệt kê biến backend và lưu ý khác biệt tên biến seed với `.env.example`; Sprint 0 có placeholder môi trường deploy. |
+| Environment variables | Missing | `repository-reconnaissance.md` liệt kê biến backend và lưu ý khác biệt tên biến seed với `.env.example`; tài liệu Sprint 0 chưa xác nhận các biến môi trường deploy. |
 | Database setup | Missing | README không có bước chuẩn bị MongoDB. Tài liệu QA nêu backend/test cần MongoDB nhưng không phải README setup hoàn chỉnh. |
 | Backend startup | Missing | README không có. Reconnaissance ghi scripts backend `npm start`/`npm run dev` và điều kiện cấu hình; `backend/package.json` có scripts tương ứng. |
 | Frontend startup | Missing | README không có. Tài liệu reconnaissance ghi frontend là HTML độc lập, không có frontend package manifest; cách phục vụ file cần xác minh theo môi trường. |
@@ -81,10 +81,10 @@ README không tồn tại nên các nội dung Sprint 2 đều **Missing trong R
 
 1. **README không có:** tất cả nội dung overview, setup, testing, API, deployment và security cần tra cứu đang thiếu ở README.
 2. **Không có frontend package manifest:** `frontend/package.json` không tồn tại; tài liệu hiện có cũng không nêu một lệnh frontend startup chuẩn đã xác nhận.
-3. **Hướng dẫn deploy còn dạng template:** Sprint 0 có các trường placeholder cho nền tảng, environment, bước deploy và kết quả; không thể dùng như hướng dẫn deploy đã hoàn tất.
+3. **Hướng dẫn deploy chưa hoàn thiện:** Sprint 0 chưa xác nhận nền tảng, environment, bước deploy và kết quả; không thể dùng như hướng dẫn deploy đã hoàn tất.
 4. **Nội dung trạng thái Sprint 1 đã cũ ở một điểm:** QA report ghi collection chưa có để kiểm tra, trong khi collection hiện diện và đã có audit riêng.
 5. **Phân biệt kế hoạch với evidence:** test plan là kế hoạch; các trạng thái backend 22/22 trong QA report được dẫn từ lần chạy trước. Frontend checklist trong report ở trạng thái chưa xác nhận. Không tài liệu nào được audit này xác nhận bằng lần chạy mới.
-6. **Tài liệu hiện diện nhưng không hợp nhất:** cấu trúc/API/setup ở reconnaissance; test strategy/status ở test plan; Postman ở collection/audit; lịch sử Sprint 1 và placeholders deploy ở báo cáo/template riêng.
+6. **Tài liệu hiện diện nhưng không hợp nhất:** cấu trúc/API/setup ở reconnaissance; test strategy/status ở test plan; Postman ở collection/audit; lịch sử Sprint 1 và tài liệu deploy Sprint 0 được lưu riêng.
 
 # 8. Recommendations
 
@@ -95,7 +95,7 @@ Các đề xuất tài liệu cho công việc tương lai; không chỉnh sửa
 - Tách hướng dẫn cấu hình môi trường khỏi README nếu dài; giữ tên biến khớp với implementation và không đưa secret/credential vào ví dụ được commit.
 - Bổ sung mục kiểm thử phân biệt backend unit/integration, frontend regression, concurrency và Postman; chỉ mô tả các command có trong project hoặc đã được xác nhận.
 - Bổ sung API reference ngắn trong README và liên kết tới endpoint/contract reference riêng cho authentication, RBAC, roles, permissions và error envelope.
-- Tách deployment guide thành tài liệu riêng sau khi có nền tảng, URL, env names và các bước triển khai đã được xác nhận; thay hoặc bỏ placeholder trong template trước khi dùng làm hướng dẫn.
+- Tách deployment guide thành tài liệu riêng sau khi có nền tảng, URL, env names và các bước triển khai đã được xác nhận; hoàn thiện các trường triển khai còn thiếu trước khi dùng làm hướng dẫn.
 - Tách release/QA evidence theo Sprint và commit SHA; ghi rõ `NOT RUN`, `BLOCKED`, `PASS` hoặc `FAIL` theo evidence thực tế, và phân biệt review status với kết quả nghiệm thu.
 - Cập nhật các báo cáo lịch sử khi phát hành phiên bản mới hoặc gắn nhãn rõ là snapshot theo thời điểm; đối chiếu Postman status với collection hiện có.
 - Duy trì một trang known limitations/security notes có ngày và commit tham chiếu; không biến finding chưa xác minh thành khẳng định runtime.

@@ -1,5 +1,9 @@
 # Postman Collection Audit
 
+## Phase 2 runtime re-audit — 2026-12-13
+
+The Phase 1 static findings below describe the earlier collection snapshot. In Phase 2, the runtime T08 response was executed and confirmed as HTTP 400 with `error.code=VALIDATION_ERROR` and `error.details[].issue=WEAK_PASSWORD`. The T08 assertion in `docs/postman_collection.json` was corrected to match that runtime response. Newman 6.2.3 then executed all 43 collection requests against the final backend, but the run failed: the login test script raised `SyntaxError: Identifier 'data' has already been declared`, so token handoff did not occur and the protected requests returned 401. See [`phase2-postman-run.log`](phase2-postman-run.log) for runner evidence and [`sprint2-qa-report.md`](sprint2-qa-report.md) for the distinction between the T08 API smoke PASS and the failed collection run.
+
 Audit tĩnh `docs/postman_collection.json`, đối chiếu routes trong `backend/server.js` và `backend/routes/{auth,users,roles,permissions}.js`. Không gửi request; endpoint/status ghi nhận từ source và định nghĩa collection, không phải kết quả runtime.
 
 # 1. Collection Overview
@@ -24,7 +28,7 @@ Không có biến khai báo nào chưa được tham chiếu.
 
 ### Missing
 
-Không có placeholder biến runtime nào được tham chiếu trong request nhưng thiếu khai báo collection-level. Giá trị thực tế của Postman Environment cục bộ không được kiểm tra.
+Không có biến runtime nào được tham chiếu trong request nhưng thiếu khai báo collection-level. Giá trị thực tế của Postman Environment cục bộ không được kiểm tra.
 
 # 3. Endpoint Coverage
 
@@ -110,7 +114,7 @@ Các assertion dưới đây được phân loại từ script của từng requ
 
 Expected assertion for weak password is HTTP `400`, `error.code === "VALIDATION_ERROR"`, and at least one `error.details[].issue === "WEAK_PASSWORD"`. In the source snapshot reviewed, a weak password is added as a validation detail and the validation helper supplies top-level `VALIDATION_ERROR`; this is a static source finding, not a runtime result.
 
-The current collection script still checks top-level `WEAK_PASSWORD`. **TODO / Finding:** update the collection assertion and any related test script in a later authorized phase, then execute T08 against the final backend SHA. Neither collection nor test script was edited in this documentation update.
+At the time of the Phase 1 static audit, the collection script checked top-level `WEAK_PASSWORD`. That historical assertion was corrected in Phase 2; the updated runtime result and collection disposition are recorded at the top of this audit and in `sprint2-qa-report.md`.
 
 # 5. Coverage Gaps
 
@@ -164,7 +168,7 @@ Không in giá trị credential/email nào.
 | HTTP status | Collection có status assertion cho các request; source route khai báo success/error paths tương ứng. Runtime behavior **NOT VERIFIED** |
 | 204 response body | Source `sendNoContent` gọi `res.status(204).end()`; collection chỉ assert status, không assert body rỗng. **NOT VERIFIED** |
 | Location header | Source `sendCreated` đặt Location cho create user/role; collection không assert header. **NOT VERIFIED** |
-| T08 weak password error contract | Expected: HTTP 400, top-level `VALIDATION_ERROR`, and `details[].issue = WEAK_PASSWORD`; current collection assertion still expects top-level `WEAK_PASSWORD`. Static finding only; runtime **NOT RUN**. Collection/script update is a later-phase TODO. |
+| T08 weak password error contract | Phase 1 static finding: collection expected top-level `WEAK_PASSWORD`. Phase 2 runtime smoke: HTTP 400, `VALIDATION_ERROR`, and `details[].issue = WEAK_PASSWORD`; QA collection assertion updated and runtime smoke **PASS**. The collection runner reached T08 without a token and received 401, so its T08 contract assertions **FAIL** and do not verify the expected response. |
 
 # 8. Recommendations
 
@@ -174,10 +178,10 @@ Không in giá trị credential/email nào.
 - Thêm negative request cho login validation (email/password thiếu/sai format), locked/deleted user, expired/forged JWT và Bearer sai scheme.
 - Thêm negative request cho duplicate email, invalid user status/phone/body/IDs, role code/name boundary, role PATCH field không cho phép, permission code không tồn tại và query boundary của permissions.
 - Bổ sung concurrency request/flow cho stale mutex holder, hai last-admin thao tác đồng thời, optimistic concurrency khi thay permission, và POST User cạnh tranh DELETE Role.
-- TODO for a later authorized phase: sửa assertion T08 để kiểm tra HTTP 400, top-level `VALIDATION_ERROR` và `details[].issue = WEAK_PASSWORD`; sau đó chạy lại trên final backend SHA. Không thực hiện thay đổi collection/script trong Phase 1.
+- Phase 2 disposition: corrected the T08 QA collection assertion to check HTTP 400, `VALIDATION_ERROR`, and a `details[]` entry with `issue=WEAK_PASSWORD`; verified that response with the final backend SHA through the API smoke. Newman 6.2.3 executed all 43 requests but failed at login test-script evaluation (`Identifier 'data' has already been declared`); token handoff did not occur and the collection did not establish full runtime parity. See [`phase2-postman-run.log`](phase2-postman-run.log).
 - Thêm assertion cho `Location` trên create user/role, body rỗng trên 204, success list `data/meta`, error `message/details`, response field bắt buộc và không lộ `_id`/`__v`/`passwordHash`.
 - Thêm hậu kiểm state DB/API cho mutation thành công và xác nhận không có side effect ở request bị từ chối.
 - Giữ token/password/secret trong Postman Environment cục bộ; thay email literal bằng fixture test giả, không commit credential.
 - Bổ sung mô tả thứ tự chạy và dependency IDs để người chạy biết phải tạo/lưu user/role trước các request phụ thuộc.
 
-Không có thay đổi nào được thực hiện lên Postman collection trong audit này.
+The T08 assertion update is the only collection change recorded for Phase 2. No collection edit was made during this runner verification.

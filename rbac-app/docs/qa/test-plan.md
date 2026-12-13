@@ -1,24 +1,24 @@
 # QA Test Plan — RBAC App (Giai đoạn B)
 
-## Current Review Status
-
+## Current Review Status — Phase 2 execution
+Phase 1 review note is superseded by the executed Phase 2 statuses in the table and result sections below.
 Trạng thái dưới đây phản ánh CONTEXT UPDATE Sprint 2 mới nhất được cung cấp cho QA. Đây là trạng thái review, không phải kết quả chạy test hay nghiệm thu Sprint 2.
 
 | Phạm vi | Reference status | SHA tham chiếu |
 |---|---|---|
 | Baseline (`main`) | Reference | `c3fbda77c0e82cf1bef46b17f8105f06cfb47ecf` |
-| Backend (`fix/backend-hardening-s2`) | **Pre-final reference SHA; pending final validated commit (N1 patch)** | `9631939ce1a5776305357f22a5ebf6544d68b581` |
-| Frontend (`fix/frontend-hardening-s2`) | **Pre-final reference SHA; pending final validated commit (F4 browser test)** | `aa78a92fc863f2d2774e839ba8a8306d547d6ed6` |
-| QA branch (`test/docs/final-delivery-s2`) | Current documentation HEAD | `c5cbc4e5439d6c2b766844828dcfc015f883da63` |
-| Integration | **BLOCKED** | Pair verification requires final AI-1/AI-2 SHAs |
+| Backend (`fix/backend-hardening-s2`) | Executed final SHA | `565ee02a44d166756685dce7a6841718ee7af11f` |
+| Frontend (`fix/frontend-hardening-s2`) | Executed final SHA | `41964b6e9e7b61ffbd9b01ada876f89c1459d997` |
+| QA branch (`test/docs/final-delivery-s2`) | Run-start HEAD; QA evidence is uncommitted | `43203f136ad6226ec666dd90974a3f0e9937763e` |
+| Integration | Broader route-contract and cross-browser coverage beyond the focused Phase 2 checks |
 
-*Pre-final reference SHAs — Subject to replacement when AI-1/AI-2 deliver final validated commits.*
+*The pre-final SHAs below are historical planning references. The executed final SHAs and results are recorded in the Phase 2 execution sections below.*
 
-Các hạng mục **F1, F4, F5, N1 và Integration** đều đang **PENDING** commit cuối hoặc thực thi thực tế. Các SHA pre-final chỉ để tham chiếu, không chứng minh test đã chạy. Không ghi nhận PASS cho Sprint 2 trước khi checkout đúng SHA cuối, chạy regression và xác minh cặp backend/frontend.
+The focused F1/F4/F5/N1 and integration cases were executed on the final pair. The transaction-only skips remain a Final Delivery blocker; see `sprint2-qa-report.md`.
 
 ## Mục tiêu và phạm vi
 
-Tài liệu này lập kế hoạch kiểm thử dựa trên `docs/qa/repository-reconnaissance.md`, source backend, `backend/test/api.test.js` và Postman collection. Đây là kế hoạch, không phải kết quả chạy. Không có test mới được tạo/chạy trong giai đoạn lập tài liệu.
+This document preserves the broader test plan; its Phase 2 execution results are recorded below and in `sprint2-qa-report.md`. The initial planning work added no tests.
 
 **Trong phạm vi:** API v1 và health check; authentication/authorization; CRUD user/role; quyền; validation và error contract; các luồng RBAC và ngăn privilege escalation; regression frontend theo role; API regression; seed/startup/test environment ở mức cấu hình.
 
@@ -35,11 +35,11 @@ Tài liệu này lập kế hoạch kiểm thử dựa trên `docs/qa/repository
 | AUTH-01 | Login hợp lệ | DB; account active có password đúng | POST `/api/v1/auth/tokens` với `grantType=password`, email/password hợp lệ | 200; có `tokenType=Bearer`, `accessToken`, `expiresIn`; cập nhật `lastLoginAt` | P0 | Yes |
 | AUTH-02 | Sai password/email không tồn tại | DB | Login với password sai, rồi email chưa tồn tại | Cả hai trả 401 `INVALID_CREDENTIALS`; không phát token | P0 | Yes |
 | AUTH-03 | Input login thiếu/sai định dạng | DB | Gửi thiếu email/password, email sai định dạng, password quá dài | 400 `VALIDATION_ERROR`; `details` chỉ rõ field/issue | P1 | Yes |
-| AUTH-04 | Phân biệt ba lỗi 401 | DB; token giả và JWT hết hạn có thể tạo | GET `/me` không Authorization, với token malformed/forged, rồi với JWT hợp lệ chữ ký nhưng hết hạn | 401 lần lượt `UNAUTHENTICATED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`; envelope hợp lệ; không trả dữ liệu user | P0 | Yes |
+| AUTH-04 | Three authentication 401 codes | No token, malformed token, and signed expired token returned 401 `UNAUTHENTICATED`, `INVALID_TOKEN`, and `TOKEN_EXPIRED`. | PASS |
 | AUTH-05 | User locked/deleted | DB; account phụ | Lock account rồi login và gọi API với token cũ; soft-delete account khác rồi gọi `/me` | Locked bị từ chối `ACCOUNT_LOCKED` (403); deleted bị từ chối (login 401 hoặc API 401) | P0 | Yes |
 | AUTH-06 | `/me` profile an toàn | DB; token active | GET `/api/v1/me` | 200; roles/permissions đúng; không lộ `passwordHash`, `_id`, `__v`; permissions A-Z | P1 | Yes |
 | AUTH-07 | Token TTL và claims | DB; TTL test ngắn | Login, decode token và kiểm tra claims; chờ hết hạn trong môi trường test nếu cần | HS256; payload chỉ gồm `sub`, `iat`, `exp`; TTL tương ứng cấu hình | P1 | Yes |
-| AUTH-08 | `grantType` bắt buộc và đúng giá trị | DB; account active | Login thiếu `grantType`, gửi giá trị khác `password`, rồi gửi đúng `password` | Hai request sai bị từ chối 400 theo validation contract; chỉ `grantType=password` được cấp token 200 | P0 | Yes |
+| AUTH-08 | Required login `grantType` | Missing and unsupported values returned 400 validation errors; password grant returned 200 with token redacted. | PASS |
 
 ### Authorization
 
@@ -116,7 +116,8 @@ Tài liệu này lập kế hoạch kiểm thử dựa trên `docs/qa/repository
 |---|---|---|---|---|---|---|
 | ERR-01 | Common error envelope | DB | Gây lỗi AppError 400/401/403/404/409 | JSON `{error:{code,message,details}}`; HTTP status khớp; details là array | P0 | Yes |
 | ERR-02 | Unknown route | App chạy | GET path không tồn tại | 404 `NOT_FOUND` theo envelope | P1 | Yes |
-| ERR-03 | Malformed/oversized JSON | App chạy | Gửi JSON hỏng; body lớn hơn 100 KB | 400 `VALIDATION_ERROR`; issue `INVALID_JSON` hoặc `TOO_LARGE`; không crash | P1 | Yes |
+| ERR-03a | Malformed JSON | App chạy | POST malformed JSON to an API endpoint | HTTP 400 `MALFORMED_JSON`; `details[].issue=INVALID_JSON`; app remains available. Executed as T24 API. | P1 | Yes |
+| ERR-03b | Oversized JSON | App chạy | Send a body larger than 100 KB | NOT RUN in this Phase 2 pass; confirm the runtime contract before asserting status/error code. | P1 | Yes |
 | ERR-04 | Mongoose/cast/duplicate errors | DB | Gây validation model, cast và duplicate key qua API | 400/409 contract; không trả stack/DB detail | P1 | Yes |
 | ERR-05 | Unexpected server error | Test harness có thể tạo lỗi không lường trước | Trigger lỗi nội bộ | 500 `INTERNAL_ERROR`; response không lộ stack/secret; server tiếp tục phục vụ request | P0 | Yes |
 | ERR-06 | Health readiness | MongoDB connected/disconnected | GET `/health` trong hai trạng thái | 200 `{status:"ok"}` khi connected; 503 `SERVICE_UNAVAILABLE` khi chưa sẵn sàng | P1 | Yes |
@@ -157,24 +158,25 @@ Tài liệu này lập kế hoạch kiểm thử dựa trên `docs/qa/repository
 | API-05 | CORS, health, unknown endpoint | App; DB state điều khiển được | Smoke health, preflight, unknown path, DB disconnected | Status/envelope đúng; app không nhận request protected trước khi DB connect | P1 | Yes |
 | API-06 | Concurrency and cleanup regression | DB isolated | Chạy đồng thời role permissions update, last-admin operations, role deletion/assignment | Không mất cập nhật/vi phạm invariant; cleanup test DB kể cả khi fail | P0 | Yes |
 
-### Sprint 2 Planned Cases — PENDING / NOT RUN
+### Sprint 2 Execution Results — Phase 2
+These focused cases were executed against the final backend/frontend pair. Per-request evidence and limitations are recorded in `integration-test-plan.md` and `sprint2-qa-report.md`.
 
-Các case dưới đây là kế hoạch cho phiên bản Sprint 2 thực tế. Chưa có kết quả execution hoặc screenshot Sprint 2.
 
 | Test ID | Planned case | Steps / expected assertion | Status |
 |---|---|---|---|
-| T08 | Weak password API contract | POST `/api/v1/users` với mật khẩu yếu; assert HTTP `400`, `error.code === "VALIDATION_ERROR"`, và có ít nhất một `error.details[].issue === "WEAK_PASSWORD"`. Collection hiện có assertion top-level cũ; ghi TODO cập nhật collection/script ở phase được phép, không sửa trong Phase 1. | PENDING |
-| AUTH-04 | Ba loại lỗi xác thực 401 | So sánh no-token → `UNAUTHENTICATED`, malformed/forged token → `INVALID_TOKEN`, signed expired JWT → `TOKEN_EXPIRED`; kiểm tra đúng status/envelope và không lộ user data. | PENDING |
-| AUTH-08 | `grantType` bắt buộc | Thiếu `grantType` và gửi giá trị khác `password` phải bị validation từ chối; chỉ `grantType=password` được cấp token. | PENDING |
-| ROLE-01 / ROLE-07 | `GET /api/v1/roles` search, sort và validation | Thử `q`, `sort` hợp lệ, sort mặc định `name`, tham số sai/thiếu định dạng/lặp và pagination biên; query sai mong đợi 400 `INVALID_QUERY_PARAMETER`. **TODO / Finding:** source snapshot hiện có trên QA branch chỉ parse pagination và sort cố định theo `isSystem/code`; xác minh hỗ trợ `q`, sort theo `name` và error contract trên SHA backend cuối trước khi chạy. | PENDING |
-| T23 | Concurrency — BR-04 Last Super Admin và race F1/F3 | Với 1 active Super Admin, thử các thao tác làm mất quyền cuối và xác nhận invariant được bảo vệ. Với 2 active Super Admin, chạy đồng thời các thao tác lock/delete/unassign; nhiều nhất một thao tác có thể làm giảm số admin và sau cùng vẫn còn ít nhất một active Super Admin. Chạy đồng thời assign role và delete cùng role; xác nhận kết quả được kiểm soát, không có user tham chiếu role đã xóa hoặc state mồ côi. Ghi status, error code, state trước/sau và cleanup. | PENDING |
-| T24 | Frontend — F5 stale 401, F4 focus trap, N1 `users:update` | Phát sinh stale 401 trong session và xác nhận guard xử lý session/điều hướng nhất quán, không lặp request hoặc báo thành công giả. Mở modal, dùng Tab/Shift+Tab để xác nhận focus không thoát nền, đóng modal và xác nhận focus trở về opener. Dùng actor có/không có `users:update` với tài khoản Super Admin N1; đối chiếu action UI/API và state, đồng thời xác nhận thao tác không thể vi phạm BR-04. | PENDING |
+| T08 | Weak password API contract | POST `/api/v1/users` with weak password; expect HTTP 400, `VALIDATION_ERROR`, and `error.details[]` with `issue=WEAK_PASSWORD`; verified by final API smoke. | PASS |
+| T24 API | Malformed JSON API response | POST malformed JSON to `/api/v1/auth/tokens`; HTTP 400 `MALFORMED_JSON`, detail `body/INVALID_JSON`. Kept separate from T24 UI. | PASS |
+| AUTH-04 | Three authentication 401 codes | No token, malformed token, and signed expired token returned 401 `UNAUTHENTICATED`, `INVALID_TOKEN`, and `TOKEN_EXPIRED`. | PASS |
+| AUTH-08 | Required login `grantType` | Missing and unsupported values returned 400 validation errors; password grant returned 200 with token redacted. | PASS |
+| ROLE-01 / ROLE-07 | Roles search, sort, and validation | Default and explicit name ordering matched; `q=user-man` returned `user-manager`; invalid sort returned 400 `INVALID_QUERY_PARAMETER`. | PASS |
+| T23 | BR-04 Last Super Admin and F1/F3 race | Executed non-transaction cases passed. Five transaction-only variants are separately marked BLOCKED in the integration plan. | PASS (non-transaction cases) |
+| T24 UI | Frontend F5 stale 401, F4 focus trap, N1 `users:update` | Login guard/toast, focus return, N1 denial, and unchanged target were captured; separate from T24 API. | PASS |
 
-### TODO / Findings giữ lại cho Phase 2
+### Phase 1 static findings and Phase 2 disposition
 
-- API contract T08 đã xác định ở trên; Postman collection và test scripts không được sửa trong Phase 1. Cập nhật assertion rồi chạy lại chỉ ở phase được phép.
+- Phase 2 updated the QA collection T08 assertion to match the runtime contract. Newman 6.2.3 executed all 43 requests, but the run **FAIL**ed because the login test script raised `Identifier 'data' has already been declared`; token handoff did not occur. See [`phase2-postman-run.log`](phase2-postman-run.log) and [`sprint2-qa-report.md`](sprint2-qa-report.md). The runner result does not change the separate T08 API smoke PASS.
 - Trên source snapshot QA hiện có, login chưa validate `grantType`; middleware trả `UNAUTHORIZED` cho các trường hợp thiếu/sai/hết hạn token; `GET /roles` chưa xử lý `q`/`sort`. Đây là finding tĩnh của snapshot, không phải kết luận về SHA cuối từ AI-1. Đối chiếu source/runtime khi nhận final SHA.
-- T23/T24 và mọi hạng mục F1/F3/F4/F5/N1 chỉ chuyển khỏi `PENDING` khi chạy trên commit cuối có SHA ghi nhận và evidence thực tế.
+- T23 and T24 API/UI cases were executed on the final recorded SHAs; details and the five transaction-only skips are in `integration-test-plan.md`.
 
 ## Test case hiện đã có trong `backend/test/api.test.js`
 
@@ -218,18 +220,18 @@ Các test trong bảng kế hoạch chưa được liệt kê trong suite trên,
 - Validation/error: malformed JSON, payload >100 KB, body không phải object ở mọi endpoint, Mongoose CastError/ValidationError, duplicate-key handler, unknown route, lỗi 500 không lộ thông tin.
 - Security: CORS allow/deny/preflight; secret scanning/config hygiene; JWT algorithm/signature edge cases; mass assignment fields protected; abuse/rate limit cho login; kiểm tra regex/query injection.
 - Operations: health khi MongoDB disconnect, startup fail-fast với env thiếu/sai, graceful shutdown, seed env mismatch, seed existing user behavior.
-- Frontend: chưa có automated UI test trong repository; cần xác minh role-specific screens, session, errors, keyboard/focus, network/CDN failure. QA report ghi frontend chưa xác nhận.
+- Frontend: no automated UI test runner is present in the repository. Phase 2 captured focused F4/F5/N1 and selected role-view checks; broader role/session/error/accessibility coverage remains open.
 - API Regression: không thấy test cho mọi route/response contract và Postman parity; suite hiện tập trung integration backend, không bao phủ cross-browser/CORS.
 
 ### Coverage gaps theo cập nhật Sprint 2
 
 | Phạm vi | Coverage gap cần đóng sau commit mới |
 |---|---|
-| Backend | stale holder concurrency; BR-04 Last Super Admin; POST User vs DELETE Role F1/F3; login `grantType`; ba mã 401; roles `q`/`sort`/validation; rerun backend regression |
-| Frontend | focus trap/restoration F4; stale 401 session guard F5; N1 với `users:update`; frontend regression |
-| Integration | T08 error contract; backend/frontend pair verification theo final SHA; integration rerun |
+| Backend | Transaction-mode guard coverage and broader security/error cases outside the focused Phase 2 set; rerun the skipped transaction tests on a capable MongoDB instance |
+| Frontend | Automated frontend regression and broader role/session/error/accessibility coverage beyond the focused F4/F5/N1 checks |
+| Integration | Broader route-contract and cross-browser coverage beyond the focused Phase 2 checks |
 
-Các gap trên vẫn **PENDING**; chưa được xác minh hoặc đánh dấu PASS.
+The broader coverage gaps above remain pending unless a row records a Phase 2 execution result; see the focused result table and final report.
 
 ## Chiến lược automation đề xuất
 

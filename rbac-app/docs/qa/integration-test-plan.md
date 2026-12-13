@@ -1,63 +1,49 @@
-# Sprint 2 Integration Test Plan — Phase 2
+# Sprint 2 Integration Test Plan — Phase 2 Execution
 
-## Readiness and SHA gate
+## Executed component pair
 
-This plan is prepared for Phase 2; no integration tests have run. Execution is `BLOCKED` until final validated commits from AI-1 and AI-2 are available and the intended backend/frontend pair is confirmed. Replace the pre-final references below with the exact final SHAs before testing.
-
-*Pre-final reference SHAs — Subject to replacement when AI-1/AI-2 deliver final validated commits.*
-
-| Component | Pre-final reference SHA | Final execution SHA | Status |
+| Component | Branch / reference | Executed SHA | Result |
 |---|---|---|---|
-| Baseline (`main`) | `c3fbda77c0e82cf1bef46b17f8105f06cfb47ecf` | [record actual SHA] | Reference |
-| Backend (`fix/backend-hardening-s2`) | `9631939ce1a5776305357f22a5ebf6544d68b581` | [record actual SHA] | Pending final validated commit (N1 patch) |
-| Frontend (`fix/frontend-hardening-s2`) | `aa78a92fc863f2d2774e839ba8a8306d547d6ed6` | [record actual SHA] | Pending final validated commit (F4 browser test) |
-| QA documentation branch | `c5cbc4e5439d6c2b766844828dcfc015f883da63` | [record if relevant] | Phase 1 HEAD |
+| Baseline (`main`) | Reference | `c3fbda77c0e82cf1bef46b17f8105f06cfb47ecf` | Reference only |
+| Backend (`fix/backend-hardening-s2`) | Final validated branch tip | `565ee02a44d166756685dce7a6841718ee7af11f` | Executed from isolated snapshot |
+| Frontend (`fix/frontend-hardening-s2`) | Final validated branch tip | `41964b6e9e7b61ffbd9b01ada876f89c1459d997` | Executed from isolated snapshot |
+| QA branch at start | `test/docs/final-delivery-s2` | `43203f136ad6226ec666dd90974a3f0e9937763e` | QA evidence only; no branch switch |
 
-## Entry checks
+The backend and frontend snapshots were extracted to temporary directories and run as one local pair. The test database was isolated as `rbac_phase2_qa_20261213` on local MongoDB standalone. API base: `http://127.0.0.1:3001`; frontend: `http://localhost:5500`. Node.js `v22.21.0`; Chrome `159.0.8154.58`; timezone `Asia/Bangkok` (UTC+07). No production source was edited.
 
-- Confirm final AI-1 and AI-2 commit SHAs and the intended compatible pair.
-- Checkout the documented pair in the approved test worktree; record branch and clean/expected status.
-- Use isolated seeded test data and non-production credentials; record only a non-sensitive environment identifier.
-- Confirm backend and frontend use the same API base URL and API version.
-- Record Node.js/npm versions, start commands, test commands, browser/version, and timezone.
-- Ensure evidence storage is ready and secrets/tokens will be redacted.
-- Keep Postman collection and test-script edits out of this documentation-only Phase 1; list required updates as TODOs for the authorized phase.
+## Results
 
-## Planned integration sequence
+| Order | Case | Request / procedure | Observed response / result | Status | Evidence |
+|---:|---|---|---|---|---|
+| 1 | Startup and readiness | `GET /health` on the final backend snapshot | HTTP 200, `{ "status": "ok" }` | PASS | [`phase2-api-smoke.log`](phase2-api-smoke.log), `startup-health` |
+| 2 | Login contract | `POST /api/v1/auth/tokens` with `grantType` omitted, unsupported, and `password` | Missing: HTTP 400 `VALIDATION_ERROR`, `grantType/REQUIRED`; unsupported: HTTP 400 `VALIDATION_ERROR`, `grantType/INVALID_VALUE`; password grant: HTTP 200, `tokenType=Bearer`, token redacted | PASS | [`phase2-api-smoke.log`](phase2-api-smoke.log), `grantType-*`, `login:password` |
+| 3 | Authentication errors | `GET /api/v1/users` without token, malformed token, and signed expired token | HTTP 401 respectively `UNAUTHENTICATED`, `INVALID_TOKEN`, `TOKEN_EXPIRED` | PASS | [`phase2-api-smoke.log`](phase2-api-smoke.log), `auth-*`; screenshot S2-02 |
+| 4 | T08 weak password | `POST /api/v1/users` with a weak password; request fields redacted | HTTP 400, `error.code=VALIDATION_ERROR`; `error.details` contains `{field:"password", issue:"WEAK_PASSWORD"}` | PASS | [`phase2-api-smoke.log`](phase2-api-smoke.log), `T08-weak-password`; screenshot S2-04 |
+| 5 | Roles search and sort | `GET /api/v1/roles` default, `?sort=name`, `?q=user-man`, and invalid `?sort=isSystem` | Default and explicit name sort returned the same name-ordered list; search returned only `user-manager`; invalid sort returned HTTP 400 `INVALID_QUERY_PARAMETER`, `sort/INVALID_VALUE` | PASS | [`phase2-api-smoke.log`](phase2-api-smoke.log), `roles-*`; screenshots S2-05/S2-06 |
+| 6 | RBAC by role | `GET /api/v1/users` as admin, manager, auditor, member; auditor `POST /api/v1/users`; member browser login | Admin/manager/auditor reads HTTP 200; member read and auditor create HTTP 403 `FORBIDDEN`; member UI showed only “Hồ sơ của tôi” | PASS | [`phase2-api-smoke.log`](phase2-api-smoke.log), `RBAC-*`; screenshot S2-12 and supplemental member view |
+| 7 | T23 BR-04 last Super Admin | Regression cases exercise sequential/concurrent last-admin operations and lock guards | `LAST_SUPER_ADMIN` and non-transaction lock cases passed; test output records invariant checks | PASS, with transaction limitation below | [`phase2-backend-regression.log`](phase2-backend-regression.log), including `ok 21`, `ok 22`, `ok 23–27`, `ok 66–68`; screenshot S2-07 |
+| 8 | T23 F1/F3 assignment/delete race | Regression cases race user creation/role assignment against role deletion | F1 lock cases and F3 delete-wins/create-wins cases passed; F3 returned/checked `ROLE_NOT_FOUND` or successful create with role retained; no dangling reference | PASS, with transaction limitation below | [`phase2-backend-regression.log`](phase2-backend-regression.log), `ok 23–27`, `ok 33–36`; screenshot S2-08 |
+| 9 | T24 UI / F5 stale 401 guard | Load the real frontend with a stale token and trigger the protected request | Frontend returned to login and showed the expired-session toast; no repeated redirect was observed | PASS | Screenshot S2-09; related 401 contract in [`phase2-api-smoke.log`](phase2-api-smoke.log) |
+| 10 | T24 UI / F4 modal focus | Open a role modal; use Shift+Tab and Tab at boundaries; press Escape | Focus wrapped within the modal; closing returned visible focus to the opener | PASS | Screenshot S2-10 |
+| 11 | T24 UI / N1 `users:update` | Manager with `users:update` attempted PATCH on Super Admin N1; auditor without it attempted the same API action; GET target afterward | Manager: HTTP 403 `PRIVILEGE_ESCALATION`; auditor: HTTP 403 `FORBIDDEN`; final GET HTTP 200 showed the target still active and unchanged. UI showed denial toast | PASS | [`phase2-api-smoke.log`](phase2-api-smoke.log), `N1-*`; screenshots S2-11 (toast and unchanged target) |
+| 12 | T24 API / malformed JSON | `POST /api/v1/auth/tokens` with malformed JSON body `{ "email": ` | HTTP 400 `MALFORMED_JSON`; `error.details[0]` is `body/INVALID_JSON`. This API case is separate from T24 UI/F5/F4/N1 | PASS | [`phase2-api-smoke.log`](phase2-api-smoke.log), `T24-API-malformed-json`; regression `ok 41`; screenshot S2-13 |
+| 13 | Pair verification and rerun | Run the API smoke against the final local pair and verify browser integration | 26 API requests: 26 PASS, 0 FAIL; browser cases F5/F4/N1 and role-specific view checked on the same pair | PASS | [`phase2-api-smoke.log`](phase2-api-smoke.log), all screenshots S2-09–S2-12 |
+| 14 | Transaction-only regression cases | Run the explicit backend regression files against standalone MongoDB | Five transaction-specific tests were skipped because standalone MongoDB does not support transactions | BLOCKED | [`phase2-backend-regression.log`](phase2-backend-regression.log), `# skipped 5` |
 
-| Order | Scenario | Procedure and expected outcome | Status |
-|---:|---|---|---|
-| 1 | Startup and readiness | Start backend against isolated test DB, then frontend against that API; verify health/readiness and record exact SHAs. | NOT RUN |
-| 2 | Login contract | Missing/unsupported `grantType` is rejected; `grantType=password` succeeds without exposing credentials/token in evidence. | NOT RUN |
-| 3 | Authentication errors | Verify no token → 401 `UNAUTHENTICATED`; malformed/forged token → 401 `INVALID_TOKEN`; signed expired token → 401 `TOKEN_EXPIRED`. | NOT RUN |
-| 4 | T08 weak password | POST weak password; verify HTTP 400, `error.code === "VALIDATION_ERROR"`, and `error.details[].issue === "WEAK_PASSWORD"`. | NOT RUN |
-| 5 | Roles list contract | Verify `GET /api/v1/roles` search `q`, requested `sort`, default sort `name`, and invalid query validation. | NOT RUN |
-| 6 | RBAC by role | Login as the seeded roles; compare visible actions with API authorization and permission matrix; confirm denied actions have no side effect. | NOT RUN |
-| 7 | T23 BR-04 concurrency | Exercise one- and two-Super-Admin cases under concurrent lock/delete/unassign attempts; verify at least one active Super Admin remains and responses identify rejected mutations. | NOT RUN |
-| 8 | T23 F1/F3 race | Concurrently assign a role and delete that same role; verify no dangling reference or inconsistent persisted state and record each response. | NOT RUN |
-| 9 | T24 F5 stale 401 | Cause an expired/stale session response in the browser; verify the guard clears/ends the stale session consistently, routes the user appropriately, and does not loop or report success. | NOT RUN |
-| 10 | T24 F4 modal focus | Open modal, cycle Tab/Shift+Tab, verify focus stays within modal, close it, and verify focus returns to the opener. | NOT RUN |
-| 11 | T24 N1 `users:update` | Compare UI/API actions for actors with and without `users:update` against Super Admin N1; record response and final state, and verify BR-04 cannot be bypassed. | NOT RUN |
-| 12 | Pair verification and rerun | Review backend/frontend compatibility, rerun any affected integration checks, and confirm state cleanup. | NOT RUN |
+## Commands and run details
 
-## Execution record template
+- Backend regression: `node --test test/api.test.js test/guard-f1-f3.test.js test/hardening.test.js test/privilege-hierarchy.test.js` from the isolated final backend snapshot. Result: 69 tests, 64 passed, 0 failed, 5 skipped; the five skips are transaction-only cases on standalone MongoDB.
+- API integration runner: `node docs/qa/phase2-api-smoke.js` with test-only environment variables and isolated local database. Result: 26 requests, 26 passed, 0 failed. Request bodies, passwords, and bearer tokens are redacted in the log.
+- A broad `node --test` discovery attempt also ran and is retained in [`phase2-backend-discovery-attempt.log`](phase2-backend-discovery-attempt.log). It incorrectly discovered `test/helpers/guard-worker.js` as a test and failed on that helper; the explicit test-file command above is the corrected regression run. This is a test-discovery issue, not a production finding.
+- The first API smoke harness attempt expected a nested health response and exposed a QA-runner assertion mismatch; it is retained in [`phase2-api-smoke-initial-shape-check.log`](phase2-api-smoke-initial-shape-check.log). The runner was corrected to the actual `{status:"ok"}` contract, then the final 26-request run passed. The earlier 22-request run is retained in [`phase2-api-smoke-pre-n1.log`](phase2-api-smoke-pre-n1.log) and is superseded by the final run.
+- Post-run cleanup completed: temporary local API/UI servers were stopped and the isolated `rbac_phase2_qa_20261213` database was dropped.
+- No production bug was observed and no production source or API contract was changed. The standalone MongoDB transaction skips remain a Final Delivery blocker until those cases run against a transaction-capable test database.
 
-| Field | Value |
-|---|---|
-| Date/time and timezone | [record] |
-| Backend final SHA | [record] |
-| Frontend final SHA | [record] |
-| Baseline SHA | [record] |
-| Environment/browser | [record] |
-| Database identifier (non-sensitive) | [record] |
-| Commands and working directories | [record] |
-| Logs/evidence links | [record] |
-| Cleanup result | [record] |
+## T24 identifier clarification
 
-For each scenario, use only `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN`; attach the observed result and evidence. An implemented test or a static source review is not an execution result. Capture screenshots only according to [`screenshot-plan.md`](screenshot-plan.md).
+Historical Sprint 0/Postman material uses `T24` for API malformed JSON. The Phase 2 integration/test plan uses `T24` for frontend checks F5, F4, and N1. This execution records them separately as **T24 API / malformed JSON = PASS** and **T24 UI / F5, F4, N1 = PASS**, each with its own evidence. No single combined `T24 BLOCKED` result is used.
 
-## TODO / Findings
+## Findings
 
-- The checked-in Postman collection has a weak-password assertion that expects top-level `WEAK_PASSWORD`; its planned contract is T08 above. Collection/script changes remain pending for a later authorized phase.
-- The source snapshot currently present on the QA branch does not yet show the requested `grantType` validation, distinct 401 codes, or roles `q`/`sort` behavior. Confirm each against the final AI-1 SHA before running this plan; do not treat these findings as results for the final backend.
-- No Sprint 1 screenshot or test result is evidence for this Phase 2 run.
+- Production findings: none observed in the executed checks.
+- Final Delivery blocker: five transaction-only backend regression tests remain unexecuted because this run used MongoDB standalone. Do not treat the backend regression suite as fully green until those tests run on a replica set or another transaction-capable test database.
