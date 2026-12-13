@@ -1,0 +1,6 @@
+◇ injected env (0) from .env
+[GUARD] CẢNH BÁO: chế độ LOCK (không có transaction) — chỉ dùng cho dev/test, KHÔNG bảo đảm BR-04 khi process chết giữa chừng.
+(node:25892) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25892) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(node:25892) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
