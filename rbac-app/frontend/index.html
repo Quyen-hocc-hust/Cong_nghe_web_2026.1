@@ -240,6 +240,17 @@ const fieldErrors = (err) => {
   if (err.code === "ROLE_CODE_EXISTS") o.code = err.message;
   return o;
 };
+// Phân loại lỗi trả về từ form: chỉ lỗi gắn với ô ĐANG được vẽ mới hiện dưới ô; mọi lỗi còn lại
+// (không có details, hoặc details.field không có ô tương ứng, vd. 403 PRIVILEGE_ESCALATION -> field "permissions")
+// được báo bằng toast đúng 1 lần qua onError (403 thì onError còn đồng bộ lại /me). Trả về các lỗi theo ô.
+const routeFormError = (err, renderedFields, onError) => {
+  const all = fieldErrors(err);
+  const mapped = {};
+  let orphan = Object.keys(all).length === 0;
+  Object.keys(all).forEach((k) => { if (renderedFields.includes(k)) mapped[k] = all[k]; else orphan = true; });
+  if (orphan) onError(err);
+  return mapped;
+};
 const PHONE_RE = /^\+[1-9]\d{7,14}$/;
 const PASSWORD_RE = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 const ROLE_CODE_RE = /^[a-z][a-z0-9-]{2,49}$/;
@@ -471,10 +482,9 @@ function UserModal({ user, roles, me, notify, onClose, onSaved, onError }) {
       notify("success", isNew ? "Tạo người dùng thành công." : "Cập nhật người dùng thành công.");
       onSaved();
     } catch (err) {
-      const fe = fieldErrors(err);
+      const fe = routeFormError(err, ["email", "fullName", "phone", ...(isNew ? ["password"] : ["status"]), ...(canAssign ? ["roleIds"] : [])], onError);
       setErrors(fe);
-      focusFirstError(fe); // lỗi theo field -> focus vào ô lỗi đầu tiên
-      if (!Object.keys(fe).length) onError(err); // lỗi khác -> toast; focus quay lại nút Lưu nhờ Modal
+      focusFirstError(fe); // lỗi theo ô -> focus ô lỗi đầu tiên; lỗi không có ô -> toast, focus quay lại nút Lưu nhờ Modal
     } finally {
       setSaving(false);
     }
@@ -788,10 +798,9 @@ function RoleModal({ role, catalog, me, notify, onClose, onSaved, onError }) {
       notify("success", isNew ? "Tạo vai trò thành công." : "Cập nhật vai trò thành công.");
       onSaved();
     } catch (err) {
-      const fe = fieldErrors(err);
+      const fe = routeFormError(err, ["code", "name", "description", ...(isNew ? ["permissions"] : [])], onError);
       setErrors(fe);
-      focusFirstError(fe); // lỗi theo field -> focus vào ô lỗi đầu tiên
-      if (!Object.keys(fe).length) onError(err); // lỗi khác -> toast; focus quay lại nút Lưu nhờ Modal
+      focusFirstError(fe);
     } finally {
       setSaving(false);
     }
@@ -992,19 +1001,19 @@ function App() {
   const [toasts, setToasts] = useState([]);
   const timers = useRef({});
   const meSeq = useRef(0);       // bỏ qua kết quả /me đến muộn (sau logout, hết phiên hoặc có lần gọi mới hơn)
-  const lastToast = useRef({});  // chống toast trùng nội dung trong thời gian ngắn
+  const shownText = useRef({});  // nội dung -> id của toast đang hiển thị; chỉ chặn toast trùng khi bản trước CÒN trên màn hình
 
   const dismiss = useCallback((id) => {
     clearTimeout(timers.current[id]);
     delete timers.current[id];
+    Object.keys(shownText.current).forEach((k) => { if (shownText.current[k] === id) delete shownText.current[k]; });
     setToasts((list) => list.filter((t) => t.id !== id));
   }, []);
 
   const notify = useCallback((type, text) => {
-    const now = Date.now();
-    if (now - (lastToast.current[text] || 0) < 1500) return;
-    lastToast.current[text] = now;
-    const id = now + Math.random();
+    if (shownText.current[text]) return; // đang hiển thị đúng thông báo này -> không lặp
+    const id = Date.now() + Math.random();
+    shownText.current[text] = id;
     setToasts((list) => [...list.slice(-2), { id, type, text }]);
     timers.current[id] = setTimeout(() => dismiss(id), 4000);
   }, [dismiss]);
