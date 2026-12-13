@@ -140,6 +140,51 @@
       "key": "managerPassword",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "qaActorRoleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaTargetRoleId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaActorUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaActorEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaActorRoleCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaTargetRoleCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaActorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaTargetPermissionsBefore",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "qaActorUserCleanupVerified",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -1402,26 +1447,136 @@
           ]
         },
         {
-          "name": "403 — PE: replace role permissions with privilege not held",
+          "name": "QA setup — create actor role",
           "request": {
-            "method": "PUT",
+            "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/roles/{{customRoleId}}/permissions",
-            "description": "Chạy bằng user không có users:delete; customRoleId phải là custom role dùng riêng cho test.",
+            "url": "{{baseUrl}}/roles",
+            "description": "Create a unique temporary role using the existing Super Admin token. This role intentionally contains roles:update only.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"permissions\": [\n    \"users:read\",\n    \"users:delete\"\n  ]\n}",
+              "raw": "{\n  \"code\": \"{{qaActorRoleCode}}\",\n  \"name\": \"QA Privilege Escalation Actor\",\n  \"description\": \"Temporary Postman privilege escalation fixture\",\n  \"permissions\": [\"roles:update\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);",
+                  "pm.collectionVariables.set('qaActorRoleId', '');",
+                  "pm.collectionVariables.set('qaTargetRoleId', '');",
+                  "pm.collectionVariables.set('qaActorUserId', '');",
+                  "pm.collectionVariables.set('qaActorToken', '');",
+                  "pm.collectionVariables.set('qaTargetPermissionsBefore', '');",
+                  "pm.collectionVariables.set('qaActorUserCleanupVerified', '');",
+                  "pm.collectionVariables.set('qaActorRoleCode', 'qa-pe-actor-' + suffix);",
+                  "pm.collectionVariables.set('qaTargetRoleCode', 'qa-pe-target-' + suffix);",
+                  "pm.collectionVariables.set('qaActorEmail', 'qa-pe-' + suffix + '@example.test');"
+                ]
+              }
             },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let responseJson = {};",
+                  "try { responseJson = pm.response.json(); } catch (error) {}",
+                  "if (pm.response.code === 201 && responseJson.id) pm.collectionVariables.set('qaActorRoleId', responseJson.id);",
+                  "pm.test('QA actor role created (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "pm.test('QA actor role has an id and only roles:update', function () {",
+                  "  pm.expect(responseJson.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(responseJson.permissions).to.eql(['roles:update']);",
+                  "});",
+                  "if (pm.response.code !== 201 || !responseJson.id || JSON.stringify(responseJson.permissions) !== '[\"roles:update\"]') pm.execution.setNextRequest('403 — Self lock');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA setup — create target role",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/roles",
+            "description": "Create an unassigned temporary custom role whose starting permission is roles:update.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{qaTargetRoleCode}}\",\n  \"name\": \"QA Privilege Escalation Target\",\n  \"description\": \"Temporary Postman privilege escalation fixture\",\n  \"permissions\": [\"roles:update\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let responseJson = {};",
+                  "try { responseJson = pm.response.json(); } catch (error) {}",
+                  "if (pm.response.code === 201 && responseJson.id) pm.collectionVariables.set('qaTargetRoleId', responseJson.id);",
+                  "pm.test('QA target role created (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "pm.test('QA target role has an id and starts with roles:update', function () {",
+                  "  pm.expect(responseJson.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(responseJson.permissions).to.eql(['roles:update']);",
+                  "});",
+                  "if (pm.response.code !== 201 || !responseJson.id || JSON.stringify(responseJson.permissions) !== '[\"roles:update\"]') pm.execution.setNextRequest('403 — Self lock');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA setup — snapshot target permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{qaTargetRoleId}}/permissions",
+            "description": "Record the target role permission codes before the negative request, using the Super Admin token.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1440,10 +1595,237 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "let responseJson = {};",
+                  "try { responseJson = pm.response.json(); } catch (error) {}",
+                  "const permissionCodes = Array.isArray(responseJson.data) ? responseJson.data.map(function (permission) { return permission.code; }).sort() : null;",
+                  "const snapshotReady = pm.response.code === 200 && JSON.stringify(permissionCodes) === '[\"roles:update\"]';",
+                  "if (snapshotReady) pm.collectionVariables.set('qaTargetPermissionsBefore', JSON.stringify(permissionCodes));",
+                  "pm.test('Target permission snapshot returned (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Target role starts with exactly roles:update', function () { pm.expect(permissionCodes).to.eql(['roles:update']); });",
+                  "if (!snapshotReady) pm.execution.setNextRequest('403 — Self lock');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA setup — create actor user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users",
+            "description": "Create a unique temporary user and assign only the QA actor role.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{qaActorEmail}}\",\n  \"fullName\": \"QA Privilege Escalation Actor\",\n  \"password\": \"{{newUserPassword}}\",\n  \"roleIds\": [\"{{qaActorRoleId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let responseJson = {};",
+                  "try { responseJson = pm.response.json(); } catch (error) {}",
+                  "if (pm.response.code === 201 && responseJson.id) pm.collectionVariables.set('qaActorUserId', responseJson.id);",
+                  "pm.test('QA actor user created (HTTP 201)', function () { pm.response.to.have.status(201); });",
+                  "pm.test('QA actor user response has an id', function () { pm.expect(responseJson.id).to.be.a('string').and.not.empty; });",
+                  "if (pm.response.code !== 201 || !responseJson.id) pm.execution.setNextRequest('403 — Self lock');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA setup — log in actor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/tokens",
+            "description": "Authenticate as the temporary QA actor. This token is used only for the privilege escalation request.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"{{qaActorEmail}}\",\n  \"password\": \"{{newUserPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let responseJson = {};",
+                  "try { responseJson = pm.response.json(); } catch (error) {}",
+                  "if (pm.response.code === 200 && responseJson.accessToken) pm.collectionVariables.set('qaActorToken', responseJson.accessToken);",
+                  "pm.test('QA actor login returned HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('QA actor login returned an access token', function () { pm.expect(responseJson.accessToken).to.be.a('string').and.not.empty; });",
+                  "if (pm.response.code !== 200 || !responseJson.accessToken) pm.execution.setNextRequest('403 — Self lock');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA setup — verify actor permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/me",
+            "description": "Verify effective permissions and assigned role through /me before attempting escalation.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaActorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let responseJson = {};",
+                  "try { responseJson = pm.response.json(); } catch (error) {}",
+                  "const effectivePermissions = Array.isArray(responseJson.permissions) ? responseJson.permissions.slice().sort() : [];",
+                  "const assignedRole = Array.isArray(responseJson.roles) && responseJson.roles.some(function (role) { return role.id === pm.collectionVariables.get('qaActorRoleId'); });",
+                  "const actorReady = pm.response.code === 200 && assignedRole && JSON.stringify(effectivePermissions) === '[\"roles:update\"]';",
+                  "pm.test('QA actor profile returned HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('QA actor has roles:update', function () { pm.expect(effectivePermissions).to.include('roles:update'); });",
+                  "pm.test('QA actor does not have users:delete', function () { pm.expect(effectivePermissions).to.not.include('users:delete'); });",
+                  "pm.test('QA actor has the temporary role and no extra effective permissions', function () {",
+                  "  pm.expect(assignedRole).to.eql(true);",
+                  "  pm.expect(effectivePermissions).to.eql(['roles:update']);",
+                  "});",
+                  "if (!actorReady) pm.execution.setNextRequest('403 — Self lock');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 — PE: replace role permissions with privilege not held",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/roles/{{qaTargetRoleId}}/permissions",
+            "description": "Run with the temporary actor verified through /me to have roles:update and not users:delete. The temporary target role starts with roles:update.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissions\": [\n    \"roles:update\",\n    \"users:delete\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaActorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
                   "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
                   "pm.test('Error code: PRIVILEGE_ESCALATION', function () {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.error && json.error.code).to.eql('PRIVILEGE_ESCALATION');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA verify — target permissions unchanged after rejection",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{qaTargetRoleId}}/permissions",
+            "description": "After the rejected PUT, compare the target role permission codes with the snapshot taken before the request.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let responseJson = {};",
+                  "try { responseJson = pm.response.json(); } catch (error) {}",
+                  "const beforePermissions = JSON.parse(pm.collectionVariables.get('qaTargetPermissionsBefore') || 'null');",
+                  "const afterPermissions = Array.isArray(responseJson.data) ? responseJson.data.map(function (permission) { return permission.code; }).sort() : null;",
+                  "pm.test('Target permission verification returned HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Target role permissions remain unchanged', function () {",
+                  "  pm.expect(beforePermissions).to.be.an('array');",
+                  "  pm.expect(afterPermissions).to.eql(beforePermissions);",
                   "});"
                 ]
               }
@@ -1665,7 +2047,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{managerToken}}",
                   "type": "string"
                 }
               ]
@@ -1689,6 +2071,94 @@
           ]
         },
         {
+          "name": "QA setup — prepare existing QA actor for last-admin unassign",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/roles/{{qaActorRoleId}}/permissions",
+            "description": "After the earlier privilege-escalation test, grant the existing temporary QA actor role the seeded Super Admin permission set so it can pass the unassign endpoint permission guard without being a Super Admin role holder.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissions\": [\n    \"users:read\",\n    \"users:create\",\n    \"users:update\",\n    \"users:delete\",\n    \"roles:read\",\n    \"roles:create\",\n    \"roles:update\",\n    \"roles:delete\",\n    \"roles:assign\",\n    \"permissions:read\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let roleResponse = {};",
+                  "try { roleResponse = pm.response.json(); } catch (error) {}",
+                  "pm.test('QA actor role permissions prepared (HTTP 200)', function () { pm.response.to.have.status(200); });",
+                  "pm.test('QA actor role has the seeded Super Admin permission set', function () { pm.expect(roleResponse.permissions).to.eql([\"users:read\",\"users:create\",\"users:update\",\"users:delete\",\"roles:read\",\"roles:create\",\"roles:update\",\"roles:delete\",\"roles:assign\",\"permissions:read\"]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA setup — verify QA actor permissions for last-admin unassign",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/me",
+            "description": "Confirm the existing QA actor now effectively holds the seeded permission set and remains a different user from the Super Admin target.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{qaActorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let actorResponse = {};",
+                  "try { actorResponse = pm.response.json(); } catch (error) {}",
+                  "const actorPermissions = Array.isArray(actorResponse.permissions) ? actorResponse.permissions.slice().sort() : [];",
+                  "const assignedQaRole = Array.isArray(actorResponse.roles) && actorResponse.roles.some(function (role) { return role.id === pm.collectionVariables.get('qaActorRoleId'); });",
+                  "pm.test('QA actor profile for last-admin unassign returned HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('QA actor is distinct from the Super Admin target and holds all required permissions', function () {",
+                  "  pm.expect(actorResponse.id).to.not.eql(pm.environment.get('lastSuperAdminUserId'));",
+                  "  pm.expect(assignedQaRole).to.eql(true);",
+                  "  pm.expect(actorPermissions).to.eql([\"users:read\",\"users:create\",\"users:update\",\"users:delete\",\"roles:read\",\"roles:create\",\"roles:update\",\"roles:delete\",\"roles:assign\",\"permissions:read\"].sort());",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "409 — Last super-admin protection (unassign super-admin)",
           "request": {
             "method": "DELETE",
@@ -1700,7 +2170,7 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{token}}",
+                  "value": "{{qaActorToken}}",
                   "type": "string"
                 }
               ]
@@ -1925,6 +2395,275 @@
                   "pm.test('Error code: ROLE_NOT_FOUND', function () {",
                   "  const json = pm.response.json();",
                   "  pm.expect(json.error && json.error.code).to.eql('ROLE_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "QA privilege escalation fixture cleanup",
+      "description": "Runs after all dependent requests. Deletes only the temporary actor and custom roles created by the QA fixture, then verifies removal.",
+      "item": [
+        {
+          "name": "QA cleanup — soft-delete actor user",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{qaActorUserId}}",
+            "description": "Delete the temporary QA actor before deleting its assigned role.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('qaActorUserId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Temporary QA actor user deleted (HTTP 204)', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA cleanup — verify actor user deleted",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{qaActorUserId}}",
+            "description": "Confirm the temporary QA actor is no longer accessible.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('qaActorUserId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let responseJson = {};",
+                  "try { responseJson = pm.response.json(); } catch (error) {}",
+                  "const userDeleted = pm.response.code === 404 && responseJson.error && responseJson.error.code === 'USER_NOT_FOUND';",
+                  "if (userDeleted) pm.collectionVariables.set('qaActorUserCleanupVerified', 'true');",
+                  "pm.test('Temporary QA actor returns 404 USER_NOT_FOUND', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(responseJson.error && responseJson.error.code).to.eql('USER_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA cleanup — delete target role",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{qaTargetRoleId}}",
+            "description": "Delete the unassigned temporary target custom role.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('qaTargetRoleId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Temporary target role deleted (HTTP 204)', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA cleanup — verify target role deleted",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{qaTargetRoleId}}",
+            "description": "Confirm the temporary target role no longer exists.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('qaTargetRoleId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let responseJson = {};",
+                  "try { responseJson = pm.response.json(); } catch (error) {}",
+                  "pm.test('Temporary target role returns 404 ROLE_NOT_FOUND', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(responseJson.error && responseJson.error.code).to.eql('ROLE_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA cleanup — delete actor role",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{qaActorRoleId}}",
+            "description": "Delete the temporary actor role only after the assigned QA user has been verified deleted.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const actorRoleId = pm.collectionVariables.get('qaActorRoleId');",
+                  "const actorUserId = pm.collectionVariables.get('qaActorUserId');",
+                  "const userCleanupVerified = pm.collectionVariables.get('qaActorUserCleanupVerified') === 'true';",
+                  "if (!actorRoleId || (actorUserId && !userCleanupVerified)) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Temporary actor role deleted (HTTP 204)', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "QA cleanup — verify actor role deleted",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{qaActorRoleId}}",
+            "description": "Confirm the temporary actor role no longer exists.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const actorRoleId = pm.collectionVariables.get('qaActorRoleId');",
+                  "const actorUserId = pm.collectionVariables.get('qaActorUserId');",
+                  "const userCleanupVerified = pm.collectionVariables.get('qaActorUserCleanupVerified') === 'true';",
+                  "if (!actorRoleId || (actorUserId && !userCleanupVerified)) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let responseJson = {};",
+                  "try { responseJson = pm.response.json(); } catch (error) {}",
+                  "pm.test('Temporary actor role returns 404 ROLE_NOT_FOUND', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(responseJson.error && responseJson.error.code).to.eql('ROLE_NOT_FOUND');",
                   "});"
                 ]
               }
