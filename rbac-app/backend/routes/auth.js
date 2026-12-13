@@ -23,9 +23,14 @@ const getTokenTtlSeconds = () => {
 // POST /api/v1/auth/tokens
 router.post('/auth/tokens', async (req, res) => {
   const body = req.body && typeof req.body === 'object' ? req.body : {};
-  const { email, password } = body;
+  const { grantType, email, password } = body;
 
   const details = [];
+  if (typeof grantType !== 'string' || !grantType.trim()) {
+    details.push({ field: 'grantType', issue: 'REQUIRED', message: 'grantType là bắt buộc.' });
+  } else if (grantType !== 'password') {
+    details.push({ field: 'grantType', issue: 'INVALID_VALUE', message: "grantType phải là 'password'." });
+  }
   if (typeof email !== 'string' || !email.trim()) {
     details.push({ field: 'email', issue: 'REQUIRED', message: 'Email là bắt buộc.' });
   } else if (!/^\S+@\S+\.\S+$/.test(email.trim())) {

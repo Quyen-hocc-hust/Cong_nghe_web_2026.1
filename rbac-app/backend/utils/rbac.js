@@ -56,7 +56,7 @@ const buildMeta = (page, limit, totalItems) => ({
   page,
   limit,
   totalItems,
-  totalPages: Math.ceil(totalItems / limit),
+  totalPages: Math.max(1, Math.ceil(totalItems / limit)),
 });
 
 /** sort=field hoặc sort=-field; chỉ nhận field trong whitelist. */

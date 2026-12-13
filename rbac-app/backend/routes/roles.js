@@ -55,11 +55,22 @@ async function countUsersByRole(roleIds) {
 }
 
 // ---------------------------------------------------------------- GET /roles
+const ROLE_SORT_FIELDS = ['name', 'code', 'createdAt'];
+
 router.get('/', requirePermission('roles:read'), async (req, res) => {
   const { page, limit, skip } = rbac.parsePagination(req.query);
+  const filter = {};
+  const q = rbac.queryString(req.query, 'q');
+  if (q !== undefined) {
+    const term = q.trim();
+    if (term.length < 2) throw rbac.invalidQuery('q', 'q phải có ít nhất 2 ký tự.');
+    const re = new RegExp(rbac.escapeRegex(term), 'i');
+    filter.$or = [{ name: re }, { code: re }];
+  }
+  const sort = rbac.parseSort(req.query, ROLE_SORT_FIELDS, { name: 1, _id: 1 });
   const [roles, totalItems] = await Promise.all([
-    Role.find().sort({ isSystem: -1, code: 1 }).skip(skip).limit(limit),
-    Role.countDocuments(),
+    Role.find(filter).sort(sort).skip(skip).limit(limit),
+    Role.countDocuments(filter),
   ]);
   const counts = await countUsersByRole(roles.map((r) => r._id));
   const data = roles.map((r) => ({ ...r.toJSON(), userCount: counts.get(String(r._id)) || 0 }));

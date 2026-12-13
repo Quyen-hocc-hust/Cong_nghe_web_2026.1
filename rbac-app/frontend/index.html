@@ -515,6 +515,16 @@ function UsersPage({ me, notify, reloadMe }) {
   }, [me, handleError]);
 
   const resetPage = (setter) => (v) => { setter(v); setPage(1); };
+  const toggleLock = async (u) => {
+    const nextStatus = u.status === "locked" ? "active" : "locked";
+    try {
+      await api.patch(`/users/${u.id}`, { status: nextStatus });
+      notify("success", nextStatus === "locked" ? `Đã khóa "${u.fullName}".` : `Đã mở khóa "${u.fullName}".`);
+      reload();
+    } catch (err) {
+      handleError(err);
+    }
+  };
   const confirmDelete = async () => {
     setBusy(true);
     try {
@@ -552,14 +562,15 @@ function UsersPage({ me, notify, reloadMe }) {
       </div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>ID</th><th>Họ tên</th><th>Email</th><th>Điện thoại</th><th>Trạng thái</th><th>Vai trò</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
+          <thead><tr><th>STT</th><th>Họ tên</th><th>Email</th><th>Điện thoại</th><th>Trạng thái</th><th>Vai trò</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
           <tbody>
             <TableState cols={8} loading={loading} error={error} empty={users.length === 0} onRetry={reload} />
-            {!loading && !error && users.map((u) => {
+            {!loading && !error && users.map((u, i) => {
               const isSelf = String(u.id) === String(me.id);
+              const stt = (meta.page - 1) * meta.limit + i + 1;
               return (
                 <tr key={u.id}>
-                  <td className="mono" title={u.id}>…{u.id.slice(-6)}</td>
+                  <td>{stt}</td>
                   <td>{u.fullName}{isSelf && " (bạn)"}</td>
                   <td>{u.email}</td>
                   <td>{u.phone || "—"}</td>
@@ -568,7 +579,13 @@ function UsersPage({ me, notify, reloadMe }) {
                   <td>{fmtDate(u.createdAt)}</td>
                   <td className="actions">
                     {can(me, "users:update") && <button onClick={() => setEditing(u)}>Sửa</button>}
-                    <button onClick={() => setViewing(u)}>{canAssignUi ? "Vai trò" : "Xem vai trò"}</button>
+                    {canAssignUi && <button onClick={() => setViewing(u)}>Vai trò</button>}
+                    {!canAssignUi && <button onClick={() => setViewing(u)}>Xem vai trò</button>}
+                    {can(me, "users:update") && (
+                      <button disabled={isSelf} title={isSelf ? "Không thể tự khóa chính mình" : ""} onClick={() => toggleLock(u)}>
+                        {u.status === "locked" ? "Mở khóa" : "Khóa"}
+                      </button>
+                    )}
                     {can(me, "users:delete") && <button className="danger" disabled={isSelf} title={isSelf ? "Không thể tự xóa chính mình" : ""} onClick={() => setDeleting(u)}>Xóa</button>}
                   </td>
                 </tr>

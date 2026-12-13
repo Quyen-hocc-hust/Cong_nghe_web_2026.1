@@ -40,7 +40,7 @@ async function api(method, url, { token, body, raw } = {}) {
   const text = await res.text();
   return { status: res.status, headers: res.headers, text, json: text ? JSON.parse(text) : null };
 }
-const login = async (email, password) => (await api('POST', '/api/v1/auth/tokens', { body: { email, password } })).json.accessToken;
+const login = async (email, password) => (await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'password', email, password } })).json.accessToken;
 const errCode = (r) => r.json && r.json.error && r.json.error.code;
 const expectErr = (r, status, code) => {
   assert.equal(r.status, status, `status ${r.status}: ${r.text}`);
@@ -97,8 +97,10 @@ test('seed idempotent: chạy lại không tạo trùng, đúng 10 permissions /
   assert.equal(users.json.meta.totalItems, 4);
 });
 
-test('auth: login 200, JWT chỉ có sub, /me trả permissions A-Z, sai mật khẩu 401', async () => {
-  const r = await api('POST', '/api/v1/auth/tokens', { body: { email: 'auditor@example.com', password: PW.au } });
+test('auth: login 200, JWT chỉ có sub, /me trả permissions A-Z, sai mật khẩu 401, grantType 400', async () => {
+  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { email: 'auditor@example.com', password: PW.au } }), 400, 'VALIDATION_ERROR');
+  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'client_credentials', email: 'auditor@example.com', password: PW.au } }), 400, 'VALIDATION_ERROR');
+  const r = await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'password', email: 'auditor@example.com', password: PW.au } });
   assert.equal(r.status, 200);
   assert.deepEqual(Object.keys(r.json).sort(), ['accessToken', 'expiresIn', 'tokenType']);
   const payload = jwt.decode(r.json.accessToken);
@@ -106,19 +108,24 @@ test('auth: login 200, JWT chỉ có sub, /me trả permissions A-Z, sai mật k
   const me = await api('GET', '/api/v1/me', { token: r.json.accessToken });
   assert.deepEqual(me.json.permissions, ['permissions:read', 'roles:read', 'users:read']);
   assert.equal(me.json.passwordHash, undefined);
-  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { email: 'auditor@example.com', password: 'Wrong@1234' } }), 401, 'INVALID_CREDENTIALS');
+  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'password', email: 'auditor@example.com', password: 'Wrong@1234' } }), 401, 'INVALID_CREDENTIALS');
+  const expired = jwt.sign({ sub: U.au }, process.env.JWT_SECRET, { expiresIn: -10 });
+  expectErr(await api('GET', '/api/v1/me', { token: expired }), 401, 'TOKEN_EXPIRED');
+  expectErr(await api('GET', '/api/v1/me', { token: 'invalid.jwt.token' }), 401, 'INVALID_TOKEN');
 });
 
 // ================================================================ authz chung
-test('requirePermission: không token 401; thiếu quyền 403 FORBIDDEN', async () => {
-  expectErr(await api('GET', '/api/v1/users'), 401, 'UNAUTHORIZED');
-  expectErr(await api('GET', '/api/v1/roles'), 401, 'UNAUTHORIZED');
-  expectErr(await api('GET', '/api/v1/permissions'), 401, 'UNAUTHORIZED');
+test('requirePermission: không token 401 UNAUTHENTICATED; thiếu quyền 403 FORBIDDEN', async () => {
+  expectErr(await api('GET', '/api/v1/users'), 401, 'UNAUTHENTICATED');
+  expectErr(await api('GET', '/api/v1/roles'), 401, 'UNAUTHENTICATED');
+  expectErr(await api('GET', '/api/v1/permissions'), 401, 'UNAUTHENTICATED');
   expectErr(await api('GET', '/api/v1/users', { token: T.mem }), 403, 'FORBIDDEN');
   expectErr(await api('GET', '/api/v1/roles', { token: T.mem }), 403, 'FORBIDDEN');
   expectErr(await api('GET', '/api/v1/permissions', { token: T.mem }), 403, 'FORBIDDEN');
   expectErr(await api('POST', '/api/v1/users', { token: T.au, body: {} }), 403, 'FORBIDDEN');
   expectErr(await api('DELETE', `/api/v1/users/${U.mem}`, { token: T.um }), 403, 'FORBIDDEN');
+  expectErr(await api('GET', '/api/v1/unknown-endpoint', { token: T.sa }), 404, 'ENDPOINT_NOT_FOUND');
+  expectErr(await api('POST', '/api/v1/users', { token: T.sa, raw: '{"broken":', body: {} }), 400, 'MALFORMED_JSON');
 });
 
 // ====================================================================== USERS
@@ -222,7 +229,7 @@ test('PATCH /users/:id: tự khóa bị cấm; khóa user -> login 403, token c�
   const id = await newUser(T.um, 'tolock@example.com');
   const tok = await login('tolock@example.com', GOOD_PW);
   assert.equal((await api('PATCH', `/api/v1/users/${id}`, { token: T.um, body: { status: 'locked' } })).json.status, 'locked');
-  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { email: 'tolock@example.com', password: GOOD_PW } }), 403, 'ACCOUNT_LOCKED');
+  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'password', email: 'tolock@example.com', password: GOOD_PW } }), 403, 'ACCOUNT_LOCKED');
   expectErr(await api('GET', '/api/v1/me', { token: tok }), 403, 'ACCOUNT_LOCKED');
   expectErr(await api('GET', '/api/v1/users', { token: tok }), 403, 'ACCOUNT_LOCKED');
   assert.equal((await api('GET', '/api/v1/users?status=locked', { token: T.au })).json.meta.totalItems, 1);
@@ -240,8 +247,8 @@ test('DELETE /users/:id: xóa mềm; tự xóa bị cấm; user deleted = không
   expectErr(await api('GET', `/api/v1/users/${id}`, { token: T.sa }), 404, 'USER_NOT_FOUND');
   expectErr(await api('DELETE', `/api/v1/users/${id}`, { token: T.sa }), 404, 'USER_NOT_FOUND');
   expectErr(await api('PATCH', `/api/v1/users/${id}`, { token: T.sa, body: { fullName: 'Ghost User' } }), 404, 'USER_NOT_FOUND');
-  expectErr(await api('GET', '/api/v1/me', { token: tok }), 401, 'UNAUTHORIZED');
-  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { email: 'todelete@example.com', password: GOOD_PW } }), 401, 'INVALID_CREDENTIALS');
+  expectErr(await api('GET', '/api/v1/me', { token: tok }), 401, 'INVALID_TOKEN');
+  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'password', email: 'todelete@example.com', password: GOOD_PW } }), 401, 'INVALID_CREDENTIALS');
   assert.equal((await api('GET', '/api/v1/users?q=todelete', { token: T.sa })).json.data.length, 0);
   expectErr(await api('POST', '/api/v1/users', { token: T.sa, body: { email: 'todelete@example.com', fullName: 'Again Again', password: GOOD_PW } }), 409, 'EMAIL_ALREADY_EXISTS');
   expectErr(await api('GET', `/api/v1/users/${id}/roles`, { token: T.sa }), 404, 'USER_NOT_FOUND');
@@ -300,6 +307,11 @@ test('GET /roles: phân trang + userCount (chỉ user chưa deleted)', async () 
   const member = all.find((x) => x.code === 'member');
   const real = await api('GET', `/api/v1/users?roleId=${R.member}&limit=100`, { token: T.au });
   assert.equal(member.userCount, real.json.meta.totalItems); // user deleted không được tính
+  const filteredRoles = await api('GET', '/api/v1/roles?q=user-man&sort=-code', { token: T.au });
+  assert.equal(filteredRoles.status, 200);
+  assert.equal(filteredRoles.json.data.length, 1);
+  assert.equal(filteredRoles.json.data[0].code, 'user-manager');
+  expectErr(await api('GET', '/api/v1/roles?sort=isSystem', { token: T.au }), 400, 'INVALID_QUERY_PARAMETER');
   expectErr(await api('GET', '/api/v1/roles?limit=500', { token: T.au }), 400, 'INVALID_QUERY_PARAMETER');
 });
 
