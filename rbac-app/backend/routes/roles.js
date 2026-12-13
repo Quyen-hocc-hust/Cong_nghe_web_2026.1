@@ -4,6 +4,7 @@ const express = require('express');
 const User = require('../models/User');
 const Role = require('../models/Role');
 const Permission = require('../models/Permission');
+const AuditLog = require('../models/AuditLog');
 const { authenticate, requirePermission } = require('../middleware/auth');
 const {
   sendOk, sendList, sendCreated, sendNoContent,
@@ -102,6 +103,14 @@ router.post('/', requirePermission('roles:create'), async (req, res) => {
     throw conflict('ROLE_CODE_EXISTS', 'Mã vai trò đã tồn tại.', [detail('code', 'ALREADY_EXISTS', 'Mã vai trò đã được sử dụng.')]);
   }
   const role = await Role.create({ code, name, description: body.description ?? null, permissions, isSystem: false });
+  await AuditLog.record({
+    actor: req.user,
+    action: 'ROLE_CREATE',
+    targetType: 'Role',
+    targetId: role._id,
+    summary: `${req.user.email} tạo vai trò ${role.code}`,
+    ip: req.ip,
+  });
   return sendCreated(res, role.toJSON(), `${req.baseUrl}/${role.id}`);
 });
 
@@ -137,6 +146,14 @@ router.patch('/:roleId', requirePermission('roles:update'), async (req, res) => 
   const role = await loadRole(req.params.roleId);
   const updated = await Role.findByIdAndUpdate(role._id, { $set: values }, { new: true, runValidators: true });
   if (!updated) throw rbac.roleNotFound();
+  await AuditLog.record({
+    actor: req.user,
+    action: 'ROLE_UPDATE',
+    targetType: 'Role',
+    targetId: updated._id,
+    summary: `${req.user.email} cập nhật vai trò ${updated.code}`,
+    ip: req.ip,
+  });
   return sendOk(res, updated.toJSON());
 });
 
@@ -154,7 +171,28 @@ router.delete('/:roleId', requirePermission('roles:delete'), async (req, res) =>
   await Role.deleteOne({ _id: role._id, isSystem: false });
   // Dọn tham chiếu treo (user đã xóa mềm, hoặc user vừa được gán trong lúc xóa).
   await User.updateMany({ roles: role._id }, { $pull: { roles: role._id } });
+  await AuditLog.record({
+    actor: req.user,
+    action: 'ROLE_DELETE',
+    targetType: 'Role',
+    targetId: role._id,
+    summary: `${req.user.email} xóa vai trò ${role.code}`,
+    ip: req.ip,
+  });
   return sendNoContent(res);
+});
+
+// ------------------------------------------------ GET /roles/:id/users
+router.get('/:roleId/users', requirePermission('roles:read'), async (req, res) => {
+  const role = await loadRole(req.params.roleId);
+  const { page, limit, skip } = rbac.parsePagination(req.query);
+  const sort = rbac.parseSort(req.query, ['fullName', 'email', 'createdAt', 'lastLoginAt'], { createdAt: -1, _id: -1 });
+  const filter = { roles: role._id, status: { $ne: 'deleted' } };
+  const [items, totalItems] = await Promise.all([
+    User.find(filter).sort(sort).skip(skip).limit(limit).populate('roles', 'code name'),
+    User.countDocuments(filter),
+  ]);
+  return sendList(res, items.map((u) => u.toApiJSON()), rbac.buildMeta(page, limit, totalItems));
 });
 
 // ------------------------------------------------ GET /roles/:id/permissions
@@ -189,6 +227,14 @@ router.put('/:roleId/permissions', requirePermission('roles:update'), async (req
     { new: true, runValidators: true }
   );
   if (!updated) throw conflict('CONFLICT', 'Vai trò vừa được thay đổi bởi người khác, vui lòng tải lại và thử lại.');
+  await AuditLog.record({
+    actor: req.user,
+    action: 'ROLE_PERMISSIONS_UPDATE',
+    targetType: 'Role',
+    targetId: updated._id,
+    summary: `${req.user.email} thay đổi bộ quyền của vai trò ${updated.code}`,
+    ip: req.ip,
+  });
   return sendOk(res, updated.toJSON());
 });
 

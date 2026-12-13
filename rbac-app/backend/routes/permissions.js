@@ -1,9 +1,9 @@
 'use strict';
 
+const crypto = require('crypto');
 const express = require('express');
 const Permission = require('../models/Permission');
 const { authenticate, requirePermission } = require('../middleware/auth');
-const { sendList } = require('../utils/http');
 const rbac = require('../utils/rbac');
 
 const router = express.Router();
@@ -35,7 +35,15 @@ router.get('/', requirePermission('permissions:read'), async (req, res) => {
     Permission.find(filter).sort(sort).skip(skip).limit(limit),
     Permission.countDocuments(filter),
   ]);
-  return sendList(res, items.map((p) => p.toJSON()), rbac.buildMeta(page, limit, totalItems));
+
+  const payload = { data: items.map((p) => p.toJSON()), meta: rbac.buildMeta(page, limit, totalItems) };
+  const etag = `"${crypto.createHash('sha1').update(JSON.stringify(payload)).digest('hex')}"`;
+  res.set('ETag', etag);
+  res.set('Cache-Control', 'private, must-revalidate');
+  if (req.get('If-None-Match') === etag) {
+    return res.status(304).end();
+  }
+  return res.status(200).json(payload);
 });
 
 module.exports = router;

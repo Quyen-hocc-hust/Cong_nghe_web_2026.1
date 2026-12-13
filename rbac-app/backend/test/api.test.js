@@ -102,7 +102,7 @@ test('auth: login 200, JWT chỉ có sub, /me trả permissions A-Z, sai mật k
   expectErr(await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'client_credentials', email: 'auditor@example.com', password: PW.au } }), 400, 'VALIDATION_ERROR');
   const r = await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'password', email: 'auditor@example.com', password: PW.au } });
   assert.equal(r.status, 200);
-  assert.deepEqual(Object.keys(r.json).sort(), ['accessToken', 'expiresIn', 'tokenType']);
+  assert.deepEqual(Object.keys(r.json).sort(), ['accessToken', 'expiresIn', 'refreshExpiresIn', 'refreshToken', 'tokenType']);
   const payload = jwt.decode(r.json.accessToken);
   assert.deepEqual(Object.keys(payload).sort(), ['exp', 'iat', 'sub']);
   const me = await api('GET', '/api/v1/me', { token: r.json.accessToken });
@@ -490,4 +490,71 @@ test('withSuperAdminLock: loại trừ lẫn nhau (không có 2 vùng găng ch�
   // lock được giải phóng sau khi dùng, kể cả khi fn ném lỗi
   await assert.rejects(withSuperAdminLock(async () => { throw new Error('boom'); }), /boom/);
   assert.equal(await mongoose.connection.collection('locks').countDocuments({ _id: 'super-admin-guard' }), 0);
+});
+
+test('Mở rộng: refresh token, logout phía server, rate limit 429, PATCH /me, PUT /me/password', async () => {
+  const uid = await newUser(T.sa, 'extuser@example.com', ['auditor']);
+  const loginRes = await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'password', email: 'extuser@example.com', password: GOOD_PW } });
+  assert.equal(loginRes.status, 200);
+  const rt1 = loginRes.json.refreshToken;
+  assert.ok(rt1);
+
+  // Refresh token rotation
+  const refRes = await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'refresh_token', refreshToken: rt1 } });
+  assert.equal(refRes.status, 200);
+  assert.ok(refRes.json.accessToken);
+  assert.notEqual(refRes.json.refreshToken, rt1);
+  // Old refresh token is revoked
+  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'refresh_token', refreshToken: rt1 } }), 401, 'INVALID_TOKEN');
+
+  // PATCH /me & PUT /me/password
+  const tok = refRes.json.accessToken;
+  const patchMe = await api('PATCH', '/api/v1/me', { token: tok, body: { fullName: 'Updated Self', phone: '+84909998877' } });
+  assert.equal(patchMe.status, 200);
+  assert.equal(patchMe.json.fullName, 'Updated Self');
+  expectErr(await api('PATCH', '/api/v1/me', { token: tok, body: { status: 'locked' } }), 400, 'FIELD_NOT_ALLOWED');
+
+  const chgPw = await api('PUT', '/api/v1/me/password', { token: tok, body: { currentPassword: GOOD_PW, newPassword: 'NewPass@2026' } });
+  assert.equal(chgPw.status, 204);
+  // Refresh token revoked after password change
+  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'refresh_token', refreshToken: refRes.json.refreshToken } }), 401, 'INVALID_TOKEN');
+
+  // Re-login with new password & server-side logout
+  const login2 = await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'password', email: 'extuser@example.com', password: 'NewPass@2026' } });
+  assert.equal(login2.status, 200);
+  const out = await api('POST', '/api/v1/auth/logout', { token: login2.json.accessToken, body: { refreshToken: login2.json.refreshToken } });
+  assert.equal(out.status, 204);
+  expectErr(await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'refresh_token', refreshToken: login2.json.refreshToken } }), 401, 'INVALID_TOKEN');
+
+  // Rate limit 429 after 5 failed logins
+  for (let i = 0; i < 5; i += 1) {
+    expectErr(await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'password', email: 'ratelimit@example.com', password: 'Wrong@123' } }), 401, 'INVALID_CREDENTIALS');
+  }
+  const limited = await api('POST', '/api/v1/auth/tokens', { body: { grantType: 'password', email: 'ratelimit@example.com', password: 'Wrong@123' } });
+  assert.equal(limited.status, 429);
+  assert.equal(limited.json.error.code, 'TOO_MANY_REQUESTS');
+  assert.ok(uid);
+});
+
+test('Mở rộng: GET /users/:id/permissions, GET /roles/:id/users, ETag 304, GET /audit-logs', async () => {
+  const up = await api('GET', `/api/v1/users/${U.um}/permissions`, { token: T.au });
+  assert.equal(up.status, 200);
+  assert.ok(up.json.data.some((p) => p.code === 'users:create' && p.sources.some((s) => s.code === 'user-manager')));
+
+  const ru = await api('GET', `/api/v1/roles/${R.auditor}/users`, { token: T.au });
+  assert.equal(ru.status, 200);
+  assert.ok(ru.json.data.some((u) => u.email === 'auditor@example.com'));
+
+  // ETag / 304 Not Modified on GET /permissions
+  const p1 = await fetch(base + '/api/v1/permissions', { headers: { Authorization: `Bearer ${T.au}` } });
+  assert.equal(p1.status, 200);
+  const etag = p1.headers.get('etag');
+  assert.ok(etag);
+  const p2 = await fetch(base + '/api/v1/permissions', { headers: { Authorization: `Bearer ${T.au}`, 'If-None-Match': etag } });
+  assert.equal(p2.status, 304);
+
+  // Audit logs
+  const logs = await api('GET', '/api/v1/audit-logs?limit=10', { token: T.sa });
+  assert.equal(logs.status, 200);
+  assert.ok(logs.json.data.length > 0);
 });

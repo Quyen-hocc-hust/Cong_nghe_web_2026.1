@@ -4,6 +4,8 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Role = require('../models/Role');
+const Permission = require('../models/Permission');
+const AuditLog = require('../models/AuditLog');
 const { authenticate, requirePermission } = require('../middleware/auth');
 const {
   sendOk, sendList, sendCreated, sendNoContent,
@@ -150,6 +152,14 @@ router.post('/', requirePermission('users:create'), async (req, res) => {
     roles: roles.map((r) => r._id),
   });
   await user.populate('roles', POPULATE_ROLES);
+  await AuditLog.record({
+    actor: req.user,
+    action: 'USER_CREATE',
+    targetType: 'User',
+    targetId: user._id,
+    summary: `${req.user.email} tạo người dùng ${user.email}`,
+    ip: req.ip,
+  });
   return sendCreated(res, user.toApiJSON(), `${req.baseUrl}/${user.id}`);
 });
 
@@ -206,6 +216,14 @@ router.patch('/:userId', requirePermission('users:update'), async (req, res) => 
     : await apply();
 
   if (!updated) throw rbac.userNotFound();
+  await AuditLog.record({
+    actor: req.user,
+    action: 'USER_UPDATE',
+    targetType: 'User',
+    targetId: updated._id,
+    summary: `${req.user.email} cập nhật người dùng ${updated.email} (${Object.keys(values).join(', ')})`,
+    ip: req.ip,
+  });
   return sendOk(res, updated.toApiJSON());
 });
 
@@ -220,6 +238,14 @@ router.delete('/:userId', requirePermission('users:delete'), async (req, res) =>
     return User.updateOne({ _id: target._id, status: { $ne: 'deleted' } }, { $set: { status: 'deleted' } });
   });
   if (!result.matchedCount) throw rbac.userNotFound();
+  await AuditLog.record({
+    actor: req.user,
+    action: 'USER_DELETE',
+    targetType: 'User',
+    targetId: target._id,
+    summary: `${req.user.email} xóa mềm người dùng ${target.email}`,
+    ip: req.ip,
+  });
   return sendNoContent(res);
 });
 
@@ -228,6 +254,27 @@ router.get('/:userId/roles', requirePermission('users:read'), async (req, res) =
   const user = await loadActiveUser(req.params.userId);
   const roles = await Role.find({ _id: { $in: user.roles } }).sort({ code: 1 });
   return sendList(res, roles.map((r) => r.toJSON()), { totalItems: roles.length });
+});
+
+// ------------------------------------------- GET /users/:id/permissions
+router.get('/:userId/permissions', requirePermission('users:read'), async (req, res) => {
+  const user = await loadActiveUser(req.params.userId);
+  const roles = await Role.find({ _id: { $in: user.roles } }).sort({ code: 1 });
+  const sourceMap = new Map();
+  for (const r of roles) {
+    const src = { id: String(r._id), code: r.code, name: r.name };
+    for (const code of r.permissions || []) {
+      if (!sourceMap.has(code)) sourceMap.set(code, []);
+      sourceMap.get(code).push(src);
+    }
+  }
+  const codes = [...sourceMap.keys()].sort();
+  const perms = codes.length ? await Permission.find({ code: { $in: codes } }).sort({ code: 1 }) : [];
+  const data = perms.map((p) => ({
+    ...p.toJSON(),
+    sources: sourceMap.get(p.code) || [],
+  }));
+  return sendList(res, data, { totalItems: data.length });
 });
 
 // ------------------------------------- PUT /users/:id/roles/:roleId
@@ -241,6 +288,14 @@ router.put('/:userId/roles/:roleId', requirePermission('roles:assign'), async (r
     { $addToSet: { roles: role._id } }
   );
   if (!result.matchedCount) throw rbac.userNotFound();
+  await AuditLog.record({
+    actor: req.user,
+    action: 'USER_ROLE_ASSIGN',
+    targetType: 'User',
+    targetId: user._id,
+    summary: `${req.user.email} gán vai trò ${role.code} cho ${user.email}`,
+    ip: req.ip,
+  });
   return sendNoContent(res);
 });
 
@@ -265,6 +320,14 @@ router.delete('/:userId/roles/:roleId', requirePermission('roles:assign'), async
     })
     : await pull();
   if (!result.matchedCount) throw rbac.userNotFound();
+  await AuditLog.record({
+    actor: req.user,
+    action: 'USER_ROLE_UNASSIGN',
+    targetType: 'User',
+    targetId: user._id,
+    summary: `${req.user.email} gỡ vai trò ${role.code} khỏi ${user.email}`,
+    ip: req.ip,
+  });
   return sendNoContent(res);
 });
 

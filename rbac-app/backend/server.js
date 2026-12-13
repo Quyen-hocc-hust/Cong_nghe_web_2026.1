@@ -9,10 +9,13 @@ const mongoose = require('mongoose');
 require('./models/Permission');
 require('./models/Role');
 require('./models/User');
+require('./models/RefreshToken');
+require('./models/AuditLog');
 const authRoutes = require('./routes/auth');
 const usersRoutes = require('./routes/users');
 const rolesRoutes = require('./routes/roles');
 const permissionsRoutes = require('./routes/permissions');
+const auditLogsRoutes = require('./routes/auditLogs');
 const { errorHandler, notFoundHandler, sendOk, sendError } = require('./utils/http');
 
 const REQUIRED_ENV = ['MONGODB_URI', 'JWT_SECRET', 'ACCESS_TOKEN_TTL'];
@@ -63,6 +66,7 @@ function createApp() {
   app.use('/api/v1/users', usersRoutes);
   app.use('/api/v1/roles', rolesRoutes);
   app.use('/api/v1/permissions', permissionsRoutes);
+  app.use('/api/v1/audit-logs', auditLogsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
