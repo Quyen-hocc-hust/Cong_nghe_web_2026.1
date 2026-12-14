@@ -90,7 +90,7 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
 const { useState, useEffect, useCallback, useRef } = React;
 
 // ---------- Axios instance ----------
-const API_BASE = "http://localhost:3001/api/v1";
+const API_BASE = "https://rbac-backend-20235410.onrender.com/api/v1";
 const TOKEN_KEY = "rbac_token";
 const REFRESH_KEY = "rbac_refresh_token";
 const getToken = () => sessionStorage.getItem(TOKEN_KEY);
