@@ -1,134 +1,24 @@
 {
   "info": {
-    "_postman_id": "20235410-2026-1-rbac-sprint1",
-    "name": "IT4409 — Fullstack RBAC — Sprint 1",
-    "description": "Postman Collection v2.1 cho Authentication, Users, User Roles, Roles, Role Permissions, Permissions và Negative tests. Dùng {{baseUrl}} làm base URL đầy đủ có hậu tố /api/v1, {{token}} là access token được lưu vào Postman Environment sau Login. Khai báo các biến ID/email/password test trong Environment; tuyệt đối không commit credential thật. Chạy negative/destructive tests trên database test.",
+    "_postman_id": "20235410-2026-1-rbac-t01-t24",
+    "name": "IT4409 — Fullstack RBAC — T01–T24",
+    "description": "Postman Collection kiểm thử T01–T24 theo đúng đặc tả bài tập Fullstack RBAC.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{token}}",
-        "type": "string"
-      }
-    ]
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:3000/api/v1",
-      "type": "string"
-    },
-    {
-      "key": "token",
-      "value": "",
+      "value": "https://rbac-backend-20235410.onrender.com/api/v1",
       "type": "string"
     },
     {
       "key": "loginEmail",
-      "value": "{{SET_TEST_EMAIL_LOCALLY}}",
+      "value": "20235410@sis.hust.edu.vn",
       "type": "string"
     },
     {
       "key": "loginPassword",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "lowPrivToken",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "lowPrivEmail",
-      "value": "member@example.com",
-      "type": "string"
-    },
-    {
-      "key": "lowPrivPassword",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "newUserEmail",
-      "value": "postman-user@example.test",
-      "type": "string"
-    },
-    {
-      "key": "newUserRoleEmail",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "newUserPassword",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "searchTerm",
-      "value": "an",
-      "type": "string"
-    },
-    {
-      "key": "userId",
-      "value": "{{SET_USER_ID}}",
-      "type": "string"
-    },
-    {
-      "key": "targetUserId",
-      "value": "{{SET_OTHER_USER_ID}}",
-      "type": "string"
-    },
-    {
-      "key": "currentUserId",
-      "value": "{{SET_CURRENT_USER_ID}}",
-      "type": "string"
-    },
-    {
-      "key": "currentRoleId",
-      "value": "{{SET_CURRENT_ROLE_ID}}",
-      "type": "string"
-    },
-    {
-      "key": "roleId",
-      "value": "{{SET_ROLE_ID}}",
-      "type": "string"
-    },
-    {
-      "key": "customRoleId",
-      "value": "{{SET_CUSTOM_ROLE_ID}}",
-      "type": "string"
-    },
-    {
-      "key": "systemRoleId",
-      "value": "{{SET_SYSTEM_ROLE_ID}}",
-      "type": "string"
-    },
-    {
-      "key": "superAdminRoleId",
-      "value": "{{SET_SUPER_ADMIN_ROLE_ID}}",
-      "type": "string"
-    },
-    {
-      "key": "roleInUseId",
-      "value": "{{SET_ROLE_IN_USE_ID}}",
-      "type": "string"
-    },
-    {
-      "key": "lastSuperAdminUserId",
-      "value": "{{SET_LAST_SUPER_ADMIN_USER_ID}}",
-      "type": "string"
-    },
-    {
-      "key": "newRoleCode",
-      "value": "postman-qa-role",
-      "type": "string"
-    },
-    {
-      "key": "managerToken",
-      "value": "",
+      "value": "Admin@2026",
       "type": "string"
     },
     {
@@ -138,112 +28,111 @@
     },
     {
       "key": "managerPassword",
+      "value": "Manager@2026",
+      "type": "string"
+    },
+    {
+      "key": "lowPrivEmail",
+      "value": "member@example.com",
+      "type": "string"
+    },
+    {
+      "key": "lowPrivPassword",
+      "value": "Member@2026",
+      "type": "string"
+    },
+    {
+      "key": "saToken",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaActorRoleId",
+      "key": "saUserId",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaTargetRoleId",
+      "key": "umToken",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaActorUserId",
+      "key": "memToken",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaActorEmail",
+      "key": "superAdminRoleId",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaActorRoleCode",
+      "key": "userManagerRoleId",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaTargetRoleCode",
+      "key": "auditorRoleId",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaActorToken",
+      "key": "memberRoleId",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaTargetPermissionsBefore",
+      "key": "t06UserId",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaActorUserCleanupVerified",
+      "key": "t06Email",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaLastAdminActorReady",
+      "key": "t15Email",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaLastAdminActorReason",
+      "key": "t15UserId",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaLastAdminPreconditionOk",
+      "key": "t15Token",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaLastAdminSkipReason",
+      "key": "t21RoleCode",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaInUseFixtureReady",
+      "key": "t21RoleId",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaInUseRoleId",
+      "key": "t21Email",
       "value": "",
       "type": "string"
     },
     {
-      "key": "qaInUseUserId",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "qaInUseRoleCode",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "qaInUseUserEmail",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "qaInUseUserCleanupVerified",
+      "key": "t21UserId",
       "value": "",
       "type": "string"
     }
   ],
   "item": [
     {
-      "name": "Authentication",
-      "description": "Đăng nhập lấy JWT và lấy hồ sơ/quyền hiệu lực. Login response trả accessToken; script tự lưu vào environment variable token.",
+      "name": "00 — Setup Auth & Fixtures",
       "item": [
         {
-          "name": "Login — password grant",
+          "name": "Setup — Login Super Admin",
           "request": {
             "method": "POST",
             "header": [
@@ -252,8 +141,16 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/auth/tokens",
-            "description": "Cần khai báo loginEmail/loginPassword trong Postman Environment. Không lưu credential thật trong collection.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/tokens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "tokens"
+              ]
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"{{loginEmail}}\",\n  \"password\": \"{{loginPassword}}\"\n}",
@@ -262,221 +159,56 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "const loginResponse = pm.response.json();",
-                  "pm.test('Có accessToken', () => pm.expect(loginResponse.accessToken).to.be.a('string').and.not.empty);",
-                  "if (loginResponse.accessToken) pm.environment.set('token', loginResponse.accessToken);"
+                  "pm.test(\"Super Admin login 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"saToken\", pm.response.json().accessToken);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "My Profile — /me",
+          "name": "Setup — Load Super Admin Profile",
           "request": {
             "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/me",
-            "description": "Trả user hiện tại, roles và permissions hiệu lực. Không trả passwordHash.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
               }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Users",
-      "description": "CRUD users. Query list: page, limit, q (tối thiểu 2 ký tự), status (active|locked), roleId, sort.",
-      "item": [
-        {
-          "name": "List users",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users?page=1&limit=20&sort=-createdAt",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
               ]
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"Load /me 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"saUserId\", pm.response.json().id);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Search users",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users?q={{searchTerm}}&page=1&limit=20",
-            "description": "searchTerm phải có ít nhất 2 ký tự.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Filter users by status",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users?status=active&page=1&limit=20",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Filter users by role",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users?roleId={{roleId}}&page=1&limit=20",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Get user detail",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{userId}}",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Create user — default member role",
+          "name": "Setup — Login User Manager",
           "request": {
             "method": "POST",
             "header": [
@@ -485,953 +217,16 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/users",
-            "description": "Tạo user mới; nếu không truyền roleIds backend mặc định gán role member. Password chỉ lấy từ environment cục bộ.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{newUserEmail}}\",\n  \"fullName\": \"Postman Test User\",\n  \"phone\": \"+84901234567\",\n  \"password\": \"{{newUserPassword}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+            "url": {
+              "raw": "{{baseUrl}}/auth/tokens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "tokens"
+              ]
             },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Create user — assign roles",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users",
-            "description": "Cần roles:assign và phải không vượt quyền của người gọi.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{newUserRoleEmail}}\",\n  \"fullName\": \"Postman Role Test\",\n  \"password\": \"{{newUserPassword}}\",\n  \"roleIds\": [\n    \"{{roleId}}\"\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.variables.set('newUserRoleEmail', 'postman-role-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '@example.test');"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Update user profile",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users/{{userId}}",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Postman Updated User\",\n  \"phone\": \"+84901234567\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Lock user",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users/{{targetUserId}}",
-            "description": "Không dùng targetUserId trùng user đang đăng nhập; không khóa super-admin cuối cùng.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"locked\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Unlock user",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users/{{targetUserId}}",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"active\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "User Roles",
-      "description": "Gán/gỡ role cho user. PUT/DELETE không cần body và trả 204; thao tác idempotent.",
-      "item": [
-        {
-          "name": "List roles of user",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{userId}}/roles",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Assign role to user",
-          "request": {
-            "method": "PUT",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{targetUserId}}/roles/{{roleId}}",
-            "description": "Cần roles:assign. Backend chặn privilege escalation.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Unassign role from user",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{targetUserId}}/roles/{{roleId}}",
-            "description": "Không gỡ role của chính mình; không làm mất super-admin active cuối cùng.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Roles",
-      "description": "CRUD role. PATCH chỉ nhận name và description; không được cập nhật code/isSystem/permissions qua PATCH.",
-      "item": [
-        {
-          "name": "List roles",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles?page=1&limit=20",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Create custom role",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/roles",
-            "description": "Permissions phải tồn tại và phải nằm trong tập quyền hiện có của người gọi. Role tạo mới luôn là custom role.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"code\": \"{{newRoleCode}}\",\n  \"name\": \"Postman QA Role\",\n  \"description\": \"Role tạo từ Postman collection\",\n  \"permissions\": [\n    \"users:read\",\n    \"roles:read\"\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 201', function () { pm.response.to.have.status(201); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Get role detail",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{roleId}}",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Update role name/description",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/roles/{{roleId}}",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman QA Role Updated\",\n  \"description\": \"Updated from Postman\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Role Permissions",
-      "description": "Đọc/thay toàn bộ permission list của role. Body permissions là mảng permission code.",
-      "item": [
-        {
-          "name": "Get permissions of role",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{roleId}}/permissions",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Replace role permissions",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/roles/{{customRoleId}}/permissions",
-            "description": "Chỉ dùng customRoleId. System role được bảo vệ. Backend kiểm tra cả quyền được thêm và quyền bị gỡ.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"permissions\": [\n    \"users:read\",\n    \"roles:read\"\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Permissions",
-      "description": "Danh mục permissions. Hỗ trợ resource, sort (resource|code, thêm dấu - để giảm dần), page, limit.",
-      "item": [
-        {
-          "name": "List permissions",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/permissions?page=1&limit=100",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Filter permissions by resource",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/permissions?resource=users&page=1&limit=100",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Sort permissions by code descending",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/permissions?sort=-code&page=1&limit=100",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Negative tests",
-      "description": "Các request âm tính. Chọn đúng tài khoản/ID test trong environment. Một số test có thể thay đổi dữ liệu nếu backend không chặn, vì vậy chỉ chạy trên database test.",
-      "item": [
-        {
-          "name": "400 — Invalid query (q has 1 character)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users?q=a",
-            "description": "Cần token có users:read. Backend yêu cầu q tối thiểu 2 ký tự.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
-                  "pm.test('Error code: INVALID_QUERY_PARAMETER', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('INVALID_QUERY_PARAMETER');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "400 — Weak password",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users",
-            "description": "Cần token có users:create. Mật khẩu trong body là dữ liệu giả, không phải credential.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{newUserEmail}}\",\n  \"fullName\": \"Weak Password Test\",\n  \"password\": \"weak\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
-                  "pm.test('Error code: VALIDATION_ERROR and detail issue WEAK_PASSWORD', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('VALIDATION_ERROR');",
-                  "  pm.expect(Array.isArray(json.error && json.error.details)).to.eql(true);",
-                  "  pm.expect(json.error.details.some((detail) => detail.field === 'password' && detail.issue === 'WEAK_PASSWORD')).to.eql(true);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "400 — Field not allowed on PATCH user",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users/{{userId}}",
-            "description": "PATCH user chỉ nhận fullName, phone, email, status.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"roles\": [\n    \"member\"\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', function () { pm.response.to.have.status(400); });",
-                  "pm.test('Error code: FIELD_NOT_ALLOWED', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('FIELD_NOT_ALLOWED');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "401 — /me without token",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/me",
-            "description": "Auth được đặt noauth riêng cho request này.",
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "401 — Invalid token",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/me",
-            "description": "Đặt header Authorization thủ công bằng token giả; không dùng token thật.",
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 401', function () { pm.response.to.have.status(401); });"
-                ]
-              }
-            },
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.request.headers.upsert({key:'Authorization', value:'Bearer invalid.token.value'});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Login — member for missing-permission test",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/auth/tokens",
-            "description": "Lấy token riêng từ seeded member (không có permissions:read); không ghi đè token Super Admin.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"{{lowPrivEmail}}\",\n  \"password\": \"{{lowPrivPassword}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "const lowPrivLoginResponse = pm.response.json();",
-                  "pm.test('Has low privilege accessToken', function () { pm.expect(lowPrivLoginResponse.accessToken).to.be.a('string').and.not.empty; });",
-                  "if (lowPrivLoginResponse.accessToken) pm.environment.set('lowPrivToken', lowPrivLoginResponse.accessToken);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "403 — Missing permission",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/permissions",
-            "description": "Chạy bằng tài khoản không có permissions:read, ví dụ member.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{lowPrivToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
-                  "pm.test('Error code: FORBIDDEN', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('FORBIDDEN');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Login user-manager for privilege-escalation test",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/auth/tokens",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}",
@@ -1440,64 +235,23 @@
                   "language": "json"
                 }
               }
-            },
-            "auth": {
-              "type": "noauth"
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "const managerLoginResponse = pm.response.json();",
-                  "pm.test('Has user-manager accessToken', function () { pm.expect(managerLoginResponse.accessToken).to.be.a('string').and.not.empty; });",
-                  "if (managerLoginResponse.accessToken) pm.environment.set('managerToken', managerLoginResponse.accessToken);"
+                  "pm.test(\"User Manager login 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"umToken\", pm.response.json().accessToken);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "403 — PE: assign super-admin role",
-          "request": {
-            "method": "PUT",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{targetUserId}}/roles/{{superAdminRoleId}}",
-            "description": "Run with user-manager (has roles:assign but lacks the full super-admin permission set). targetUserId must identify a different test user.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{managerToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
-                  "pm.test('Error code: PRIVILEGE_ESCALATION', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('PRIVILEGE_ESCALATION');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA setup — create actor role",
+          "name": "Setup — Login Member",
           "request": {
             "method": "POST",
             "header": [
@@ -1506,21 +260,19 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/roles",
-            "description": "Create a unique temporary role using the existing Super Admin token. This role intentionally contains roles:update only.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "url": {
+              "raw": "{{baseUrl}}/auth/tokens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "tokens"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"{{qaActorRoleCode}}\",\n  \"name\": \"QA Privilege Escalation Actor\",\n  \"description\": \"Temporary Postman privilege escalation fixture\",\n  \"permissions\": [\"roles:update\"]\n}",
+              "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"{{lowPrivEmail}}\",\n  \"password\": \"{{lowPrivPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1528,23 +280,104 @@
               }
             }
           },
-          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Member login 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"memToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup — Load System Role IDs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/roles?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Roles loaded 200\", () => pm.response.to.have.status(200));",
+                  "const roles = pm.response.json().data;",
+                  "for (const r of roles) {",
+                  "  if (r.code === \"super-admin\") pm.collectionVariables.set(\"superAdminRoleId\", r.id);",
+                  "  if (r.code === \"user-manager\") pm.collectionVariables.set(\"userManagerRoleId\", r.id);",
+                  "  if (r.code === \"auditor\") pm.collectionVariables.set(\"auditorRoleId\", r.id);",
+                  "  if (r.code === \"member\") pm.collectionVariables.set(\"memberRoleId\", r.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup T15 — Create temp user-manager",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{t15Email}}\",\n  \"fullName\": \"T15 Temp Manager\",\n  \"password\": \"TestPass@2026\",\n  \"roleIds\": [\n    \"{{userManagerRoleId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const suffix = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);",
-                  "pm.collectionVariables.set('qaActorRoleId', '');",
-                  "pm.collectionVariables.set('qaTargetRoleId', '');",
-                  "pm.collectionVariables.set('qaActorUserId', '');",
-                  "pm.collectionVariables.set('qaActorToken', '');",
-                  "pm.collectionVariables.set('qaTargetPermissionsBefore', '');",
-                  "pm.collectionVariables.set('qaActorUserCleanupVerified', '');",
-                  "pm.collectionVariables.set('qaActorRoleCode', 'qa-pe-actor-' + suffix);",
-                  "pm.collectionVariables.set('qaTargetRoleCode', 'qa-pe-target-' + suffix);",
-                  "pm.collectionVariables.set('qaActorEmail', 'qa-pe-' + suffix + '@example.test');"
+                  "pm.collectionVariables.set(\"t15Email\", \"t15-\" + Date.now() + \"@example.com\");"
                 ]
               }
             },
@@ -1553,22 +386,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "let responseJson = {};",
-                  "try { responseJson = pm.response.json(); } catch (error) {}",
-                  "if (pm.response.code === 201 && responseJson.id) pm.collectionVariables.set('qaActorRoleId', responseJson.id);",
-                  "pm.test('QA actor role created (HTTP 201)', function () { pm.response.to.have.status(201); });",
-                  "pm.test('QA actor role has an id and only roles:update', function () {",
-                  "  pm.expect(responseJson.id).to.be.a('string').and.not.empty;",
-                  "  pm.expect(responseJson.permissions).to.eql(['roles:update']);",
-                  "});",
-                  "if (pm.response.code !== 201 || !responseJson.id || JSON.stringify(responseJson.permissions) !== '[\"roles:update\"]') pm.execution.setNextRequest('403 — Self lock');"
+                  "pm.test(\"Setup T15 user 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"t15UserId\", pm.response.json().id);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "QA setup — create target role",
+          "name": "Setup T15 — Login temp user-manager",
           "request": {
             "method": "POST",
             "header": [
@@ -1577,21 +403,19 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/roles",
-            "description": "Create an unassigned temporary custom role whose starting permission is roles:update.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "url": {
+              "raw": "{{baseUrl}}/auth/tokens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "tokens"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"{{qaTargetRoleCode}}\",\n  \"name\": \"QA Privilege Escalation Target\",\n  \"description\": \"Temporary Postman privilege escalation fixture\",\n  \"permissions\": [\"roles:update\"]\n}",
+              "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"{{t15Email}}\",\n  \"password\": \"TestPass@2026\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1599,639 +423,41 @@
               }
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "let responseJson = {};",
-                  "try { responseJson = pm.response.json(); } catch (error) {}",
-                  "if (pm.response.code === 201 && responseJson.id) pm.collectionVariables.set('qaTargetRoleId', responseJson.id);",
-                  "pm.test('QA target role created (HTTP 201)', function () { pm.response.to.have.status(201); });",
-                  "pm.test('QA target role has an id and starts with roles:update', function () {",
-                  "  pm.expect(responseJson.id).to.be.a('string').and.not.empty;",
-                  "  pm.expect(responseJson.permissions).to.eql(['roles:update']);",
-                  "});",
-                  "if (pm.response.code !== 201 || !responseJson.id || JSON.stringify(responseJson.permissions) !== '[\"roles:update\"]') pm.execution.setNextRequest('403 — Self lock');"
+                  "pm.test(\"Setup T15 login 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"t15Token\", pm.response.json().accessToken);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "QA setup — snapshot target permissions",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{qaTargetRoleId}}/permissions",
-            "description": "Record the target role permission codes before the negative request, using the Super Admin token.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let responseJson = {};",
-                  "try { responseJson = pm.response.json(); } catch (error) {}",
-                  "const permissionCodes = Array.isArray(responseJson.data) ? responseJson.data.map(function (permission) { return permission.code; }).sort() : null;",
-                  "const snapshotReady = pm.response.code === 200 && JSON.stringify(permissionCodes) === '[\"roles:update\"]';",
-                  "if (snapshotReady) pm.collectionVariables.set('qaTargetPermissionsBefore', JSON.stringify(permissionCodes));",
-                  "pm.test('Target permission snapshot returned (HTTP 200)', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Target role starts with exactly roles:update', function () { pm.expect(permissionCodes).to.eql(['roles:update']); });",
-                  "if (!snapshotReady) pm.execution.setNextRequest('403 — Self lock');"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA setup — create actor user",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users",
-            "description": "Create a unique temporary user and assign only the QA actor role.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{qaActorEmail}}\",\n  \"fullName\": \"QA Privilege Escalation Actor\",\n  \"password\": \"{{newUserPassword}}\",\n  \"roleIds\": [\"{{qaActorRoleId}}\"]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let responseJson = {};",
-                  "try { responseJson = pm.response.json(); } catch (error) {}",
-                  "if (pm.response.code === 201 && responseJson.id) pm.collectionVariables.set('qaActorUserId', responseJson.id);",
-                  "pm.test('QA actor user created (HTTP 201)', function () { pm.response.to.have.status(201); });",
-                  "pm.test('QA actor user response has an id', function () { pm.expect(responseJson.id).to.be.a('string').and.not.empty; });",
-                  "if (pm.response.code !== 201 || !responseJson.id) pm.execution.setNextRequest('403 — Self lock');"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA setup — log in actor",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/auth/tokens",
-            "description": "Authenticate as the temporary QA actor. This token is used only for the privilege escalation request.",
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"{{qaActorEmail}}\",\n  \"password\": \"{{newUserPassword}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let responseJson = {};",
-                  "try { responseJson = pm.response.json(); } catch (error) {}",
-                  "if (pm.response.code === 200 && responseJson.accessToken) pm.collectionVariables.set('qaActorToken', responseJson.accessToken);",
-                  "pm.test('QA actor login returned HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('QA actor login returned an access token', function () { pm.expect(responseJson.accessToken).to.be.a('string').and.not.empty; });",
-                  "if (pm.response.code !== 200 || !responseJson.accessToken) pm.execution.setNextRequest('403 — Self lock');"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA setup — verify actor permissions",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/me",
-            "description": "Verify effective permissions and assigned role through /me before attempting escalation.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{qaActorToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let responseJson = {};",
-                  "try { responseJson = pm.response.json(); } catch (error) {}",
-                  "const effectivePermissions = Array.isArray(responseJson.permissions) ? responseJson.permissions.slice().sort() : [];",
-                  "const assignedRole = Array.isArray(responseJson.roles) && responseJson.roles.some(function (role) { return role.id === pm.collectionVariables.get('qaActorRoleId'); });",
-                  "const actorReady = pm.response.code === 200 && assignedRole && JSON.stringify(effectivePermissions) === '[\"roles:update\"]';",
-                  "pm.test('QA actor profile returned HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('QA actor has roles:update', function () { pm.expect(effectivePermissions).to.include('roles:update'); });",
-                  "pm.test('QA actor does not have users:delete', function () { pm.expect(effectivePermissions).to.not.include('users:delete'); });",
-                  "pm.test('QA actor has the temporary role and no extra effective permissions', function () {",
-                  "  pm.expect(assignedRole).to.eql(true);",
-                  "  pm.expect(effectivePermissions).to.eql(['roles:update']);",
-                  "});",
-                  "if (!actorReady) pm.execution.setNextRequest('403 — Self lock');"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "403 — PE: replace role permissions with privilege not held",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/roles/{{qaTargetRoleId}}/permissions",
-            "description": "Run with the temporary actor verified through /me to have roles:update and not users:delete. The temporary target role starts with roles:update.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"permissions\": [\n    \"roles:update\",\n    \"users:delete\"\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{qaActorToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
-                  "pm.test('Error code: PRIVILEGE_ESCALATION', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('PRIVILEGE_ESCALATION');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA verify — target permissions unchanged after rejection",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{qaTargetRoleId}}/permissions",
-            "description": "After the rejected PUT, compare the target role permission codes with the snapshot taken before the request.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let responseJson = {};",
-                  "try { responseJson = pm.response.json(); } catch (error) {}",
-                  "const beforePermissions = JSON.parse(pm.collectionVariables.get('qaTargetPermissionsBefore') || 'null');",
-                  "const afterPermissions = Array.isArray(responseJson.data) ? responseJson.data.map(function (permission) { return permission.code; }).sort() : null;",
-                  "pm.test('Target permission verification returned HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Target role permissions remain unchanged', function () {",
-                  "  pm.expect(beforePermissions).to.be.an('array');",
-                  "  pm.expect(afterPermissions).to.eql(beforePermissions);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "403 — Self lock",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users/{{currentUserId}}",
-            "description": "currentUserId phải là ID của user tương ứng với token đang dùng.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"locked\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
-                  "pm.test('Error code: SELF_ACTION_FORBIDDEN', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('SELF_ACTION_FORBIDDEN');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "403 — Self delete",
+          "name": "Setup T15 — Revoke user-manager role",
           "request": {
             "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{currentUserId}}",
-            "description": "currentUserId phải là ID của user tương ứng với token đang dùng.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
-                  "pm.test('Error code: SELF_ACTION_FORBIDDEN', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('SELF_ACTION_FORBIDDEN');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "403 — Self unassign role",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{currentUserId}}/roles/{{currentRoleId}}",
-            "description": "currentRoleId là một role hiện được gán cho user hiện tại.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 403', function () { pm.response.to.have.status(403); });",
-                  "pm.test('Error code: SELF_ACTION_FORBIDDEN', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('SELF_ACTION_FORBIDDEN');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "404 — User not found",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users/000000000000000000000000",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
-                  "pm.test('Error code: USER_NOT_FOUND', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('USER_NOT_FOUND');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "404 — Role not found",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles/000000000000000000000000",
-            "description": "",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
-                  "pm.test('Error code: ROLE_NOT_FOUND', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('ROLE_NOT_FOUND');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA setup — prepare existing QA actor for last-admin unassign",
-          "request": {
-            "method": "PUT",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json"
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
               }
             ],
-            "url": "{{baseUrl}}/roles/{{qaActorRoleId}}/permissions",
-            "description": "After the earlier privilege-escalation test, grant the existing temporary QA actor role the seeded Super Admin permission set so it can pass the unassign endpoint permission guard without being a Super Admin role holder.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"permissions\": [\n    \"users:read\",\n    \"users:create\",\n    \"users:update\",\n    \"users:delete\",\n    \"roles:read\",\n    \"roles:create\",\n    \"roles:update\",\n    \"roles:delete\",\n    \"roles:assign\",\n    \"permissions:read\"\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "url": {
+              "raw": "{{baseUrl}}/users/{{t15UserId}}/roles/{{userManagerRoleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{t15UserId}}",
+                "roles",
+                "{{userManagerRoleId}}"
               ]
             }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let roleResponse = {};",
-                  "try { roleResponse = pm.response.json(); } catch (error) {}",
-                  "pm.test('QA actor role permissions prepared (HTTP 200)', function () { pm.response.to.have.status(200); });",
-                  "pm.test('QA actor role has the seeded Super Admin permission set', function () { pm.expect(roleResponse.permissions).to.eql([\"users:read\",\"users:create\",\"users:update\",\"users:delete\",\"roles:read\",\"roles:create\",\"roles:update\",\"roles:delete\",\"roles:assign\",\"permissions:read\"]); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA setup — verify QA actor permissions for last-admin unassign",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/me",
-            "description": "Confirm the existing QA actor now effectively holds the seeded permission set and remains a different user from the Super Admin target.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{qaActorToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let actorResponse = {};",
-                  "try { actorResponse = pm.response.json(); } catch (error) {}",
-                  "const actorPermissions = Array.isArray(actorResponse.permissions) ? actorResponse.permissions.slice().sort() : [];",
-                  "const assignedQaRole = Array.isArray(actorResponse.roles) && actorResponse.roles.some(function (role) { return role.id === pm.collectionVariables.get('qaActorRoleId'); });",
-                  "pm.test('QA actor profile for last-admin unassign returned HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('QA actor is distinct from the Super Admin target and holds all required permissions', function () {",
-                  "  pm.expect(actorResponse.id).to.not.eql(pm.environment.get('lastSuperAdminUserId'));",
-                  "  pm.expect(assignedQaRole).to.eql(true);",
-                  "  pm.expect(actorPermissions).to.eql([\"users:read\",\"users:create\",\"users:update\",\"users:delete\",\"roles:read\",\"roles:create\",\"roles:update\",\"roles:delete\",\"roles:assign\",\"permissions:read\"].sort());",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA precondition — last-admin actor is ready and distinct from target",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{qaActorToken}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/me"
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set('qaLastAdminActorReady', 'false');",
-                  "pm.collectionVariables.set('qaLastAdminActorReason', 'not evaluated');",
-                  "pm.collectionVariables.set('qaLastAdminPreconditionOk', 'false');",
-                  "pm.collectionVariables.set('qaLastAdminSkipReason', 'not evaluated');"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let me = {};",
-                  "try { me = pm.response.json(); } catch (error) {}",
-                  "const required = [\"users:read\",\"users:create\",\"users:update\",\"users:delete\",\"roles:read\",\"roles:create\",\"roles:update\",\"roles:delete\",\"roles:assign\",\"permissions:read\"].sort();",
-                  "const perms = Array.isArray(me.permissions) ? me.permissions.slice().sort() : [];",
-                  "const targetId = pm.environment.get('lastSuperAdminUserId');",
-                  "const roleCodes = Array.isArray(me.roles) ? me.roles.map(function (role) { return role.code; }) : [];",
-                  "let reason = '';",
-                  "if (pm.response.code !== 200) reason = 'actor /me returned HTTP ' + pm.response.code;",
-                  "else if (!me.id || me.id === targetId) reason = 'actor is missing or equals the target';",
-                  "else if (JSON.stringify(perms) !== JSON.stringify(required)) reason = 'actor does not hold all 10 permissions required to pass N1';",
-                  "else if (roleCodes.indexOf('super-admin') !== -1) reason = 'actor holds the super-admin role itself (would change the super-admin count)';",
-                  "pm.collectionVariables.set('qaLastAdminActorReady', reason ? 'false' : 'true');",
-                  "pm.collectionVariables.set('qaLastAdminActorReason', reason);",
-                  "if (reason) console.warn('ISSUE-02 actor precondition NOT met: ' + reason);",
-                  "pm.test('Last-admin actor precondition evaluated (ready, or SKIP reason recorded)', function () {",
-                  "  pm.expect(pm.collectionVariables.get('qaLastAdminActorReady')).to.be.oneOf(['true', 'false']);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA precondition — target is the only ACTIVE super-admin",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users?roleId={{superAdminRoleId}}&status=active&page=1&limit=100"
           },
           "event": [
             {
@@ -2239,350 +465,38 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "let json = {};",
-                  "try { json = pm.response.json(); } catch (error) {}",
-                  "const items = Array.isArray(json.data) ? json.data : [];",
-                  "const targetId = pm.environment.get('lastSuperAdminUserId');",
-                  "let reason = '';",
-                  "if (pm.collectionVariables.get('qaLastAdminActorReady') !== 'true') reason = 'actor not ready: ' + pm.collectionVariables.get('qaLastAdminActorReason');",
-                  "else if (pm.response.code !== 200) reason = 'super-admin lookup returned HTTP ' + pm.response.code;",
-                  "else if (items.length !== 1) reason = 'expected exactly 1 ACTIVE super-admin, found ' + items.length;",
-                  "else if (items[0].id !== targetId) reason = 'the only ACTIVE super-admin is not the configured target';",
-                  "pm.collectionVariables.set('qaLastAdminPreconditionOk', reason ? 'false' : 'true');",
-                  "pm.collectionVariables.set('qaLastAdminSkipReason', reason);",
-                  "if (reason) console.warn('ISSUE-02 precondition NOT met, lock/unassign will be SKIPPED: ' + reason);",
-                  "pm.test('Last-admin precondition evaluated (met, or SKIP reason recorded)', function () {",
-                  "  pm.expect(pm.collectionVariables.get('qaLastAdminPreconditionOk')).to.be.oneOf(['true', 'false']);",
-                  "});"
+                  "pm.test(\"Setup T15 revoke 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "409 — Last super-admin protection (lock)",
+          "name": "Setup T21 — Create custom role",
           "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/users/{{lastSuperAdminUserId}}",
-            "description": "CHỈ CHẠY TRÊN DATABASE TEST cô lập, với lastSuperAdminUserId là super-admin active cuối cùng. Nếu guard lỗi, request có thể khóa tài khoản.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"locked\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{qaActorToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.collectionVariables.get('qaLastAdminPreconditionOk') !== 'true') {",
-                  "  console.warn('SKIP (ISSUE-02): ' + (pm.collectionVariables.get('qaLastAdminSkipReason') || 'precondition not evaluated'));",
-                  "  pm.execution.skipRequest();",
-                  "}"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
-                  "pm.test('Error code: LAST_SUPER_ADMIN', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('LAST_SUPER_ADMIN');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA verify — target still ACTIVE super-admin after lock attempt",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{lastSuperAdminUserId}}"
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.collectionVariables.get('qaLastAdminPreconditionOk') !== 'true') {",
-                  "  console.warn('SKIP (ISSUE-02): ' + (pm.collectionVariables.get('qaLastAdminSkipReason') || 'precondition not evaluated'));",
-                  "  pm.execution.skipRequest();",
-                  "}"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let json = {};",
-                  "try { json = pm.response.json(); } catch (error) {}",
-                  "const roleIds = Array.isArray(json.roles) ? json.roles.map(function (role) { return role.id; }) : [];",
-                  "pm.test('Target super-admin readable (HTTP 200)', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Target super-admin is still ACTIVE', function () { pm.expect(json.status).to.eql('active'); });",
-                  "pm.test('Target super-admin still holds the super-admin role', function () { pm.expect(roleIds).to.include(pm.environment.get('superAdminRoleId')); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "409 — Last super-admin protection (unassign super-admin)",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{lastSuperAdminUserId}}/roles/{{superAdminRoleId}}",
-            "description": "CHỈ CHẠY TRÊN DATABASE TEST cô lập, với user là super-admin active cuối cùng. Nếu guard lỗi, request có thể gỡ role quản trị.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{qaActorToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.collectionVariables.get('qaLastAdminPreconditionOk') !== 'true') {",
-                  "  console.warn('SKIP (ISSUE-02): ' + (pm.collectionVariables.get('qaLastAdminSkipReason') || 'precondition not evaluated'));",
-                  "  pm.execution.skipRequest();",
-                  "}"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
-                  "pm.test('Error code: LAST_SUPER_ADMIN', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('LAST_SUPER_ADMIN');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA verify — target still ACTIVE super-admin after unassign attempt",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{lastSuperAdminUserId}}"
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.collectionVariables.get('qaLastAdminPreconditionOk') !== 'true') {",
-                  "  console.warn('SKIP (ISSUE-02): ' + (pm.collectionVariables.get('qaLastAdminSkipReason') || 'precondition not evaluated'));",
-                  "  pm.execution.skipRequest();",
-                  "}"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let json = {};",
-                  "try { json = pm.response.json(); } catch (error) {}",
-                  "const roleIds = Array.isArray(json.roles) ? json.roles.map(function (role) { return role.id; }) : [];",
-                  "pm.test('Target super-admin readable (HTTP 200)', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Target super-admin is still ACTIVE', function () { pm.expect(json.status).to.eql('active'); });",
-                  "pm.test('Target super-admin still holds the super-admin role', function () { pm.expect(roleIds).to.include(pm.environment.get('superAdminRoleId')); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "409 — System role delete protection",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{systemRoleId}}",
-            "description": "systemRoleId phải là ID của một system role.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
-                  "pm.test('Error code: SYSTEM_ROLE_PROTECTED', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('SYSTEM_ROLE_PROTECTED');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA setup — create custom role for ROLE_IN_USE",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
             "method": "POST",
             "header": [
               {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/roles",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"code\": \"{{qaInUseRoleCode}}\",\n  \"name\": \"QA Role In Use\",\n  \"description\": \"Temporary Postman ROLE_IN_USE fixture\",\n  \"permissions\": [\n    \"permissions:read\"\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const suffix = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);",
-                  "pm.collectionVariables.set('qaInUseFixtureReady', 'false');",
-                  "pm.collectionVariables.set('qaInUseRoleId', '');",
-                  "pm.collectionVariables.set('qaInUseUserId', '');",
-                  "pm.collectionVariables.set('qaInUseUserCleanupVerified', '');",
-                  "pm.collectionVariables.set('qaInUseRoleCode', 'qa-inuse-' + suffix);",
-                  "pm.collectionVariables.set('qaInUseUserEmail', 'qa-inuse-' + suffix + '@example.test');"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let json = {};",
-                  "try { json = pm.response.json(); } catch (error) {}",
-                  "if (pm.response.code === 201 && json.id) pm.collectionVariables.set('qaInUseRoleId', json.id);",
-                  "pm.test('Role-in-use custom role created (HTTP 201)', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Role-in-use custom role is not a system role', function () {",
-                  "  pm.expect(json.id).to.be.a('string').and.not.empty;",
-                  "  pm.expect(json.isSystem).to.eql(false);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA setup — create active user holding the custom role",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/users",
+            "url": {
+              "raw": "{{baseUrl}}/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles"
+              ]
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{qaInUseUserEmail}}\",\n  \"fullName\": \"QA Role In Use Holder\",\n  \"password\": \"{{newUserPassword}}\",\n  \"roleIds\": [\n    \"{{qaInUseRoleId}}\"\n  ]\n}",
+              "raw": "{\n  \"code\": \"{{t21RoleCode}}\",\n  \"name\": \"T21 In Use Role\",\n  \"permissions\": [\n    \"users:read\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2592,96 +506,11 @@
           },
           "event": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let json = {};",
-                  "try { json = pm.response.json(); } catch (error) {}",
-                  "if (pm.response.code === 201 && json.id) pm.collectionVariables.set('qaInUseUserId', json.id);",
-                  "const roleIds = Array.isArray(json.roles) ? json.roles.map(function (role) { return role.id; }) : [];",
-                  "pm.test('Role-in-use holder created (HTTP 201)', function () { pm.response.to.have.status(201); });",
-                  "pm.test('Role-in-use holder is ACTIVE and holds the custom role', function () {",
-                  "  pm.expect(json.id).to.be.a('string').and.not.empty;",
-                  "  pm.expect(json.status).to.eql('active');",
-                  "  pm.expect(roleIds).to.include(pm.collectionVariables.get('qaInUseRoleId'));",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA setup — verify userCount=1 and isSystem=false",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles?q={{qaInUseRoleCode}}&page=1&limit=100"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let json = {};",
-                  "try { json = pm.response.json(); } catch (error) {}",
-                  "const roleId = pm.collectionVariables.get('qaInUseRoleId');",
-                  "const row = Array.isArray(json.data) ? json.data.find(function (r) { return r.id === roleId; }) : null;",
-                  "pm.test('Role list returned HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Custom role has isSystem=false and userCount=1', function () {",
-                  "  pm.expect(row).to.be.an('object');",
-                  "  pm.expect(row.isSystem).to.eql(false);",
-                  "  pm.expect(row.userCount).to.eql(1);",
-                  "});",
-                  "if (pm.response.code === 200 && row && row.isSystem === false && row.userCount === 1 && pm.collectionVariables.get('qaInUseUserId')) {",
-                  "  pm.collectionVariables.set('qaInUseFixtureReady', 'true');",
-                  "  pm.environment.set('roleInUseId', roleId);   // existing DELETE request below is unchanged and reads {{roleInUseId}}",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "409 — Role in use protection",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{roleInUseId}}",
-            "description": "roleInUseId phải là custom role đang được ít nhất một user active/locked sử dụng.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.collectionVariables.get('qaInUseFixtureReady') !== 'true') {",
-                  "  console.warn('SKIP (ISSUE-03): role-in-use fixture is not ready');",
-                  "  pm.execution.skipRequest();",
-                  "}"
+                  "pm.collectionVariables.set(\"t21RoleCode\", \"t21-\" + Date.now());"
                 ]
               }
             },
@@ -2690,32 +519,45 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 409', function () { pm.response.to.have.status(409); });",
-                  "pm.test('Error code: ROLE_IN_USE', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('ROLE_IN_USE');",
-                  "});"
+                  "pm.test(\"Setup T21 role 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"t21RoleId\", pm.response.json().id);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "QA verify — role still exists with userCount=1 after ROLE_IN_USE",
+          "name": "Setup T21 — Create user holding custom role",
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
               ]
             },
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles?q={{qaInUseRoleCode}}&page=1&limit=100"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{t21Email}}\",\n  \"fullName\": \"T21 Holder\",\n  \"password\": \"TestPass@2026\",\n  \"roleIds\": [\n    \"{{t21RoleId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "event": [
             {
@@ -2723,10 +565,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.collectionVariables.get('qaInUseFixtureReady') !== 'true') {",
-                  "  console.warn('SKIP (ISSUE-03): role-in-use fixture is not ready');",
-                  "  pm.execution.skipRequest();",
-                  "}"
+                  "pm.collectionVariables.set(\"t21Email\", \"t21-\" + Date.now() + \"@example.com\");"
                 ]
               }
             },
@@ -2735,16 +574,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "let json = {};",
-                  "try { json = pm.response.json(); } catch (error) {}",
-                  "const roleId = pm.collectionVariables.get('qaInUseRoleId');",
-                  "const row = Array.isArray(json.data) ? json.data.find(function (r) { return r.id === roleId; }) : null;",
-                  "pm.test('Role list returned HTTP 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Custom role has isSystem=false and userCount=1', function () {",
-                  "  pm.expect(row).to.be.an('object');",
-                  "  pm.expect(row.isSystem).to.eql(false);",
-                  "  pm.expect(row.userCount).to.eql(1);",
-                  "});"
+                  "pm.test(\"Setup T21 holder 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"t21UserId\", pm.response.json().id);"
                 ]
               }
             }
@@ -2753,69 +584,113 @@
       ]
     },
     {
-      "name": "User cleanup",
-      "description": "Cleanup chạy sau mọi request phụ thuộc vào user test; xác nhận user đã soft-delete trả 404.",
+      "name": "T01–T24 — RBAC Test Suite",
       "item": [
         {
-          "name": "Soft delete user",
+          "name": "T01 — 401 UNAUTHENTICATED",
           "request": {
-            "method": "DELETE",
+            "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/users/{{targetUserId}}",
-            "description": "Xóa mềm sau khi hoàn tất mọi request dùng targetUserId; không đặt targetUserId là user hiện tại hoặc super-admin cuối cùng.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
               ]
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                  "pm.test(\"T01: HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"T01: UNAUTHENTICATED\", () => pm.expect(pm.response.json().error.code).to.eql(\"UNAUTHENTICATED\"));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Verify soft-deleted user returns 404",
+          "name": "T02 — 403 FORBIDDEN",
           "request": {
             "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{targetUserId}}",
-            "description": "Chạy sau Soft delete user; xác nhận user đã xóa mềm không còn truy cập được.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/permissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "permissions"
               ]
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
-                  "pm.test('Error code: USER_NOT_FOUND', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('USER_NOT_FOUND');",
+                  "pm.test(\"T02: HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"T02: FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T03 — GET /users pagination & meta",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users?page=1&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T03: HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"T03: meta đúng\", () => {",
+                  "  pm.expect(j.data).to.be.an(\"array\");",
+                  "  pm.expect(j.meta.page).to.eql(1);",
+                  "  pm.expect(j.meta.limit).to.eql(5);",
+                  "  pm.expect(j.meta.totalItems).to.be.at.least(1);",
+                  "  pm.expect(j.meta.totalPages).to.be.at.least(1);",
                   "});"
                 ]
               }
@@ -2823,66 +698,926 @@
           ]
         },
         {
-          "name": "Delete custom role",
+          "name": "T04 — GET /users search q=Admin",
           "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{customRoleId}}",
-            "description": "Xóa customRoleId sau khi hoàn tất mọi request dùng role này; cleanup chạy cuối collection.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users?q=Admin&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
                 {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
+                  "key": "q",
+                  "value": "Admin"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
                 }
               ]
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 204', function () { pm.response.to.have.status(204); });"
+                  "pm.test(\"T04: HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const rows = pm.response.json().data;",
+                  "pm.test(\"T04: chỉ bản ghi khớp\", () => {",
+                  "  pm.expect(rows.length).to.be.at.least(1);",
+                  "  for (const u of rows) {",
+                  "    const hit = (u.fullName || \"\").toLowerCase().includes(\"admin\") || (u.email || \"\").toLowerCase().includes(\"admin\");",
+                  "    pm.expect(hit).to.eql(true);",
+                  "  }",
+                  "});"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Verify deleted custom role returns 404",
+          "name": "T05 — 400 INVALID_QUERY_PARAMETER",
           "request": {
             "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{customRoleId}}",
-            "description": "Chạy sau Delete custom role; xác nhận role đã xóa không còn truy cập được.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users?q=a",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
                 {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
+                  "key": "q",
+                  "value": "a"
                 }
               ]
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 404', function () { pm.response.to.have.status(404); });",
-                  "pm.test('Error code: ROLE_NOT_FOUND', function () {",
-                  "  const json = pm.response.json();",
-                  "  pm.expect(json.error && json.error.code).to.eql('ROLE_NOT_FOUND');",
+                  "pm.test(\"T05: HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"T05: INVALID_QUERY_PARAMETER\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_QUERY_PARAMETER\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T06 — POST /users 201 + Location",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{t06Email}}\",\n  \"fullName\": \"T06 User\",\n  \"password\": \"TestPass@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"t06Email\", \"t06-\" + Date.now() + \"@example.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T06: HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"T06: có Location\", () => pm.response.to.have.header(\"Location\"));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"T06: không lộ passwordHash\", () => pm.expect(u.passwordHash).to.be.undefined);",
+                  "pm.collectionVariables.set(\"t06UserId\", u.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T07 — 409 EMAIL_ALREADY_EXISTS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{t06Email}}\",\n  \"fullName\": \"T07 Dup\",\n  \"password\": \"TestPass@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T07: HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"T07: EMAIL_ALREADY_EXISTS\", () => pm.expect(pm.response.json().error.code).to.eql(\"EMAIL_ALREADY_EXISTS\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T08 — 400 WEAK_PASSWORD",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"t08-{{$timestamp}}@example.com\",\n  \"fullName\": \"T08 Weak\",\n  \"password\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T08: HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const err = pm.response.json().error;",
+                  "pm.test(\"T08: WEAK_PASSWORD\", () => pm.expect(JSON.stringify(err.details)).to.include(\"WEAK_PASSWORD\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T09 — 403 PRIVILEGE_ESCALATION (POST /users)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{umToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"t09-{{$timestamp}}@example.com\",\n  \"fullName\": \"T09 PE\",\n  \"password\": \"TestPass@2026\",\n  \"roleIds\": [\n    \"{{superAdminRoleId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T09: HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"T09: PRIVILEGE_ESCALATION\", () => pm.expect(pm.response.json().error.code).to.eql(\"PRIVILEGE_ESCALATION\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T10 — PATCH /users/:id 200",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{t06UserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{t06UserId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"T10 Updated Name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T10: HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"T10: cập nhật đúng, giữ nguyên email\", () => {",
+                  "  pm.expect(u.fullName).to.eql(\"T10 Updated Name\");",
+                  "  pm.expect(u.email).to.eql(pm.collectionVariables.get(\"t06Email\"));",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T11 — 400 FIELD_NOT_ALLOWED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{t06UserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{t06UserId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"passwordHash\": \"hack\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T11: HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"T11: FIELD_NOT_ALLOWED\", () => pm.expect(pm.response.json().error.code).to.eql(\"FIELD_NOT_ALLOWED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T12 — 403 SELF_ACTION_FORBIDDEN",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{saUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{saUserId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"locked\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T12: HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"T12: SELF_ACTION_FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"SELF_ACTION_FORBIDDEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T13 — PUT /users/:id/roles/:roleId idempotent 204",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{t06UserId}}/roles/{{auditorRoleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{t06UserId}}",
+                "roles",
+                "{{auditorRoleId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T13: HTTP 204 lần 1\", () => pm.response.to.have.status(204));",
+                  "const baseUrl = pm.collectionVariables.get(\"baseUrl\");",
+                  "const tok = pm.collectionVariables.get(\"saToken\");",
+                  "const uid = pm.collectionVariables.get(\"t06UserId\");",
+                  "const rid = pm.collectionVariables.get(\"auditorRoleId\");",
+                  "pm.sendRequest({ url: `${baseUrl}/users/${uid}/roles/${rid}`, method: \"PUT\", header: { Authorization: `Bearer ${tok}` } }, (e1, r1) => {",
+                  "  pm.test(\"T13: HTTP 204 lần 2 (idempotent)\", () => pm.expect(r1.code).to.eql(204));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T14 — 403 PRIVILEGE_ESCALATION (assign super-admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{umToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{t06UserId}}/roles/{{superAdminRoleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{t06UserId}}",
+                "roles",
+                "{{superAdminRoleId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T14: HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"T14: PRIVILEGE_ESCALATION\", () => pm.expect(pm.response.json().error.code).to.eql(\"PRIVILEGE_ESCALATION\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T15 — Thu hồi vai trò có hiệu lực ngay (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{t15Token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"t15-blocked-{{$timestamp}}@example.com\",\n  \"fullName\": \"Blocked\",\n  \"password\": \"TestPass@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T15: HTTP 403 ngay sau khi gỡ vai trò\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"T15: FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T16 — 403 FORBIDDEN (member POST /roles)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"t16-role\",\n  \"name\": \"T16\",\n  \"permissions\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T16: HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"T16: FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T17 — DELETE /users/:id soft delete (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{t06UserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{t06UserId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T17: HTTP 204\", () => pm.response.to.have.status(204));",
+                  "const baseUrl = pm.collectionVariables.get(\"baseUrl\");",
+                  "const saTok = pm.collectionVariables.get(\"saToken\");",
+                  "const uid = pm.collectionVariables.get(\"t06UserId\");",
+                  "const email = pm.collectionVariables.get(\"t06Email\");",
+                  "pm.sendRequest({ url: `${baseUrl}/users/${uid}`, method: \"GET\", header: { Authorization: `Bearer ${saTok}` } }, (e1, r1) => {",
+                  "  pm.test(\"T17: GET sau xóa trả 404\", () => pm.expect(r1.code).to.eql(404));",
+                  "});",
+                  "pm.sendRequest({",
+                  "  url: `${baseUrl}/auth/tokens`, method: \"POST\",",
+                  "  header: { \"Content-Type\": \"application/json\" },",
+                  "  body: { mode: \"raw\", raw: JSON.stringify({ grantType: \"password\", email, password: \"TestPass@2026\" }) }",
+                  "}, (e2, r2) => {",
+                  "  pm.test(\"T17: login sau xóa trả 401\", () => pm.expect(r2.code).to.eql(401));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T18 — 404 USER_NOT_FOUND",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/000000000000000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "000000000000000000000000"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T18: HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"T18: USER_NOT_FOUND\", () => pm.expect(pm.response.json().error.code).to.eql(\"USER_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T19 — 409 ROLE_CODE_EXISTS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"member\",\n  \"name\": \"Duplicate Member\",\n  \"permissions\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T19: HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"T19: ROLE_CODE_EXISTS\", () => pm.expect(pm.response.json().error.code).to.eql(\"ROLE_CODE_EXISTS\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T20 — 409 SYSTEM_ROLE_PROTECTED",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/roles/{{memberRoleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles",
+                "{{memberRoleId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T20: HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"T20: SYSTEM_ROLE_PROTECTED\", () => pm.expect(pm.response.json().error.code).to.eql(\"SYSTEM_ROLE_PROTECTED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T21 — 409 ROLE_IN_USE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/roles/{{t21RoleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles",
+                "{{t21RoleId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T21: HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"T21: ROLE_IN_USE\", () => pm.expect(pm.response.json().error.code).to.eql(\"ROLE_IN_USE\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T22 — 400 PERMISSION_NOT_FOUND",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"t22-{{$timestamp}}\",\n  \"name\": \"T22 Bad Perm\",\n  \"permissions\": [\n    \"nonexistent:perm\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T22: HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"T22: PERMISSION_NOT_FOUND\", () => pm.expect(pm.response.json().error.code).to.eql(\"PERMISSION_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T23 — 403 Header X-User-Role ignored",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Role",
+                "value": "super-admin"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{memToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T23: HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"T23: FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "T24 — 400 MALFORMED_JSON",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/tokens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "tokens"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{bad json",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"T24: HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"T24: MALFORMED_JSON\", () => pm.expect(pm.response.json().error.code).to.eql(\"MALFORMED_JSON\"));"
                 ]
               }
             }
@@ -2891,436 +1626,102 @@
       ]
     },
     {
-      "name": "QA privilege escalation fixture cleanup",
-      "description": "Runs after all dependent requests. Deletes only the temporary actor and custom roles created by the QA fixture, then verifies removal.",
+      "name": "99 — Cleanup",
       "item": [
         {
-          "name": "QA cleanup — soft-delete actor user",
+          "name": "Cleanup — Delete T15 temp user",
           "request": {
             "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{qaActorUserId}}",
-            "description": "Delete the temporary QA actor before deleting its assigned role.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{t15UserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{t15UserId}}"
               ]
             }
           },
-          "response": [],
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (!pm.collectionVariables.get('qaActorUserId')) pm.execution.skipRequest();"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Temporary QA actor user deleted (HTTP 204)', function () { pm.response.to.have.status(204); });"
+                  "pm.test(\"Cleanup T15 user 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "QA cleanup — verify actor user deleted",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{qaActorUserId}}",
-            "description": "Confirm the temporary QA actor is no longer accessible.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (!pm.collectionVariables.get('qaActorUserId')) pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let responseJson = {};",
-                  "try { responseJson = pm.response.json(); } catch (error) {}",
-                  "const userDeleted = pm.response.code === 404 && responseJson.error && responseJson.error.code === 'USER_NOT_FOUND';",
-                  "if (userDeleted) pm.collectionVariables.set('qaActorUserCleanupVerified', 'true');",
-                  "pm.test('Temporary QA actor returns 404 USER_NOT_FOUND', function () {",
-                  "  pm.response.to.have.status(404);",
-                  "  pm.expect(responseJson.error && responseJson.error.code).to.eql('USER_NOT_FOUND');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA cleanup — delete target role",
+          "name": "Cleanup — Delete T21 temp user",
           "request": {
             "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{qaTargetRoleId}}",
-            "description": "Delete the unassigned temporary target custom role.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{t21UserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{t21UserId}}"
               ]
             }
           },
-          "response": [],
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (!pm.collectionVariables.get('qaTargetRoleId')) pm.execution.skipRequest();"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Temporary target role deleted (HTTP 204)', function () { pm.response.to.have.status(204); });"
+                  "pm.test(\"Cleanup T21 user 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "QA cleanup — verify target role deleted",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{qaTargetRoleId}}",
-            "description": "Confirm the temporary target role no longer exists.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (!pm.collectionVariables.get('qaTargetRoleId')) pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let responseJson = {};",
-                  "try { responseJson = pm.response.json(); } catch (error) {}",
-                  "pm.test('Temporary target role returns 404 ROLE_NOT_FOUND', function () {",
-                  "  pm.response.to.have.status(404);",
-                  "  pm.expect(responseJson.error && responseJson.error.code).to.eql('ROLE_NOT_FOUND');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA cleanup — delete actor role",
+          "name": "Cleanup — Delete T21 temp role",
           "request": {
             "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{qaActorRoleId}}",
-            "description": "Delete the temporary actor role only after the assigned QA user has been verified deleted.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{saToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/roles/{{t21RoleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles",
+                "{{t21RoleId}}"
               ]
             }
           },
-          "response": [],
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const actorRoleId = pm.collectionVariables.get('qaActorRoleId');",
-                  "const actorUserId = pm.collectionVariables.get('qaActorUserId');",
-                  "const userCleanupVerified = pm.collectionVariables.get('qaActorUserCleanupVerified') === 'true';",
-                  "if (!actorRoleId || (actorUserId && !userCleanupVerified)) pm.execution.skipRequest();"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Temporary actor role deleted (HTTP 204)', function () { pm.response.to.have.status(204); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA cleanup — verify actor role deleted",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{qaActorRoleId}}",
-            "description": "Confirm the temporary actor role no longer exists.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const actorRoleId = pm.collectionVariables.get('qaActorRoleId');",
-                  "const actorUserId = pm.collectionVariables.get('qaActorUserId');",
-                  "const userCleanupVerified = pm.collectionVariables.get('qaActorUserCleanupVerified') === 'true';",
-                  "if (!actorRoleId || (actorUserId && !userCleanupVerified)) pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let responseJson = {};",
-                  "try { responseJson = pm.response.json(); } catch (error) {}",
-                  "pm.test('Temporary actor role returns 404 ROLE_NOT_FOUND', function () {",
-                  "  pm.response.to.have.status(404);",
-                  "  pm.expect(responseJson.error && responseJson.error.code).to.eql('ROLE_NOT_FOUND');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA cleanup — soft-delete role-in-use holder user",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{qaInUseUserId}}"
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (!pm.collectionVariables.get('qaInUseUserId')) pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Role-in-use holder deleted (HTTP 204)', function () { pm.response.to.have.status(204); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA cleanup — verify role-in-use holder deleted",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/users/{{qaInUseUserId}}"
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (!pm.collectionVariables.get('qaInUseUserId')) pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let json = {};",
-                  "try { json = pm.response.json(); } catch (error) {}",
-                  "if (pm.response.code === 404 && json.error && json.error.code === 'USER_NOT_FOUND') pm.collectionVariables.set('qaInUseUserCleanupVerified', 'true');",
-                  "pm.test('Role-in-use holder returns 404 USER_NOT_FOUND', function () {",
-                  "  pm.response.to.have.status(404);",
-                  "  pm.expect(json.error && json.error.code).to.eql('USER_NOT_FOUND');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA cleanup — delete role-in-use custom role",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{qaInUseRoleId}}"
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const roleId = pm.collectionVariables.get('qaInUseRoleId');",
-                  "const userId = pm.collectionVariables.get('qaInUseUserId');",
-                  "const userVerified = pm.collectionVariables.get('qaInUseUserCleanupVerified') === 'true';",
-                  "if (!roleId || (userId && !userVerified)) pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Role-in-use custom role deleted (HTTP 204)', function () { pm.response.to.have.status(204); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "QA cleanup — verify role-in-use custom role deleted",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/roles/{{qaInUseRoleId}}"
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const roleId = pm.collectionVariables.get('qaInUseRoleId');",
-                  "const userId = pm.collectionVariables.get('qaInUseUserId');",
-                  "const userVerified = pm.collectionVariables.get('qaInUseUserCleanupVerified') === 'true';",
-                  "if (!roleId || (userId && !userVerified)) pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "let json = {};",
-                  "try { json = pm.response.json(); } catch (error) {}",
-                  "pm.test('Role-in-use custom role returns 404 ROLE_NOT_FOUND', function () {",
-                  "  pm.response.to.have.status(404);",
-                  "  pm.expect(json.error && json.error.code).to.eql('ROLE_NOT_FOUND');",
-                  "});"
+                  "pm.test(\"Cleanup T21 role 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }

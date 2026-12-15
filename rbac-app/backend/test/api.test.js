@@ -470,6 +470,9 @@ test('LAST_SUPER_ADMIN: tuần tự và đồng thời (không dùng transaction
   assert.equal((await api('PATCH', `/api/v1/users/${other}`, { token: tx, body: { status: 'active' } })).status, 200);
   assert.equal((await api('DELETE', `/api/v1/users/${other}/roles/${R['super-admin']}`, { token: tx })).status, 204);
   expectErr(await api('DELETE', `/api/v1/users/${survivor}`, { token: tx }), 409, 'LAST_SUPER_ADMIN'); // lại chỉ còn 1
+  if (other === U.sa) {
+    assert.equal((await api('PUT', `/api/v1/users/${U.sa}/roles/${R['super-admin']}`, { token: tx })).status, 204);
+  }
 });
 
 test('withSuperAdminLock: loại trừ lẫn nhau (không có 2 vùng găng chạy cùng lúc, không mất cập nhật)', async () => {
